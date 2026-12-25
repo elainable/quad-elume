@@ -1,28 +1,26 @@
 export type QuadElumeInstance = {
-    className: string,
-    name: string,
-    parent: QuadElumeInstance?,
-    children: {
-        [number]: QuadElumeInstance,
-    },
+    ClassName: string,
+    Name: string,
+    Parent: QuadElumeInstance?,
 
-    claimed: boolean,
-    held: { [any]: boolean },
-    destroyed: boolean,
+    _children: { QuadElumeInstance },
+    _claimed: boolean,
+    _held: { [any]: boolean },
+    _destroyed: boolean,
 }
 
 const instance = {}
 
 function instance.new(className: string, parent: QuadElumeInstance?): QuadElumeInstance
     return {
-        className = className,
-        name = className,
-        parent = parent,
-        children = {},
+        ClassName = className,
+        Name = className,
+        Parent = parent,
 
-        claimed = false,
-        held = {},
-        destroyed = false,
+        _children = {},
+        _claimed = false,
+        _held = {},
+        _destroyed = false,
     }
 end
 

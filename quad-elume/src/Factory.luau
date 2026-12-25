@@ -10,5 +10,5 @@ return function(quad: QuadTypes.Quad): QuadTypes.Backend
     FactoryLifetime(quad)
     FactoryHandler(quad)
 
-    return factory
+    return table.freeze(factory)
 end
