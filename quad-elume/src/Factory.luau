@@ -4,8 +4,15 @@ const FactoryLifetime = require("./FactoryLifetime")
 const FactoryHandler = require("./FactoryHandler")
 const FactoryNative = require("./FactoryNative")
 
-return function(quad: QuadTypes.Quad): QuadTypes.Backend
+return function(quad: QuadTypes.Quad)
     const factory = {}
+
+    factory.Instance = require("./Instance")
+    factory.UDim = require("./UDim")
+    factory.UDim2 = require("./UDim2")
+    factory.Vector2 = require("./Vector2")
+    factory.Color3 = require("./Color3")
+
     factory.Elem = FactoryElement(quad)
 
     FactoryLifetime(quad)
