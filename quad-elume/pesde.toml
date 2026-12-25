@@ -10,7 +10,7 @@ repository = "https://github.com/qwreey/quad"
 default = "https://github.com/pesde-pkg/index"
 
 [target]
-environment = "roblox"
+environment = "luau"
 build_files = ["src"]
 lib = "src/init.luau"
 
