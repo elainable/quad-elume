@@ -21,13 +21,11 @@ local function QuadElume(quad: QuadTypes.Quad)
     end
 
     quad.Backend.provider = table.freeze({ name = "quad-elume", version = VERSION })
-    quad.Backend.nativeClaim = function(inst)
-        inst.claimed = true
-    end
 
     return Factory(quad)
 end
 
 return {
     QuadElume = QuadElume,
+    QuadElumeDraw = require("@self/Draw")
 }
