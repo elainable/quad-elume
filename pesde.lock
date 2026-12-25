@@ -8,6 +8,9 @@ target = "roblox"
 [workspace."qwreey/quad_base"]
 luau = "quad-base"
 
+[workspace."qwreey/quad_elume"]
+roblox = "quad-elume"
+
 [workspace."qwreey/quad_error"]
 luau = "quad-error"
 

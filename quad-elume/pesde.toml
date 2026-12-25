@@ -1,0 +1,22 @@
+name = "qwreey/quad_elume"
+version = "4.1.0"
+description = "quad Elume backend"
+includes = ["src/**", "README.md", "LICENSE", "pesde.toml"]
+license = "MIT"
+authors = ["qwreey <me@qwreey.moe>", "yaeju1205"]
+repository = "https://github.com/qwreey/quad"
+
+[indices]
+default = "https://github.com/pesde-pkg/index"
+
+[target]
+environment = "roblox"
+build_files = ["src"]
+lib = "src/init.luau"
+
+[dependencies]
+quad_types = { workspace = "qwreey/quad_types", version = "^", target = "luau" }
+type_version_check = { workspace = "qwreey/type_version_check", version = "^", target = "luau" }
+
+[dev_dependencies]
+quad_base = { workspace = "qwreey/quad_base", version = "^", target = "luau" }

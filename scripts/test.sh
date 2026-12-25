@@ -4,7 +4,7 @@ set -euo pipefail
 shopt -s nullglob
 cd "$(dirname "$0")/.."
 ./scripts/relink.sh
-files=(quad-base/test/smoke.*.luau quad-base/test/spec.*.luau quad-roblox/test/spec.*.luau)
+files=(quad-base/test/smoke.*.luau quad-base/test/spec.*.luau quad-roblox/test/spec.*.luau quad-elume/test/spec*.luau)
 if [ "${#files[@]}" -eq 0 ]; then
 	echo "no tests found (quad-base/test/{smoke,spec}.*.luau, quad-roblox/test/spec.*.luau)" >&2
 	exit 1
