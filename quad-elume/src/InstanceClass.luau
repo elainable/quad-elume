@@ -1,3 +1,4 @@
+const QuadTypes = require("../luau_packages/quad_types")
 const UDim2 = require("./UDim2")
 const Vector2 = require("./Vector2")
 const Color3 = require("./Color3")
@@ -52,26 +53,67 @@ export type InstanceClassMap = {
 
 export type InstanceClassName = keyof<InstanceClassMap>
 
-type function Partial(target: type)
-    const out = types.newtable()
-    const parts = if target:is("intersection") then target:components()
-                    else { target }
+type Field<T> = (T | QuadTypes.StateMarker<T>)?
 
-    for _, part in parts do
-        for key, property in part:properties() do
-            if property.read then
-                out:setproperty(key, types.optional(property.read))
-            end
-        end
-    end
+export type ScreenGuiProps = {
+    Name: Field<string>,
+    Enabled: Field<boolean>,
+    [number]: any,
+}
 
-    out:setindexer(types.number, types.any)
+export type GuiObjectProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    [number]: any,
+}
 
-    return out
-end
+export type TextLabelProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    Text: Field<string>,
+    TextColor3: Field<Color3>,
+    TextSize: Field<number>,
+    Font: Field<string>,
+    [number]: any,
+}
 
-export type Props<K> = Partial<index<InstanceClassMap, K>>
-export type Elem = <K>(name: K & InstanceClassName) -> (props: Props<K>) -> index<InstanceClassMap, K>
+export type ImageLabelProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    Image: Field<string>,
+    ImageColor3: Field<Color3>,
+    ImageTransparency: Field<number>,
+    [number]: any,
+}
+
+export type InstancePropsMap = {
+    ScreenGui: ScreenGuiProps,
+    Frame: GuiObjectProps,
+    TextLabel: TextLabelProps,
+    TextButton: TextLabelProps,
+    ImageLabel: ImageLabelProps,
+    ImageButton: ImageLabelProps,
+}
+
+export type Elem = <K>(name: K & InstanceClassName) -> (props: index<InstancePropsMap, K>) -> index<InstanceClassMap, K>
 
 local function extend(base: any, extra: { [string]: any }): any
     const merged = table.clone(base)
@@ -116,4 +158,3 @@ const InstanceClass: InstanceClassMap = {
 }
 
 return table.freeze(InstanceClass)
-
