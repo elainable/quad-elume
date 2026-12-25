@@ -13,4 +13,29 @@ return function(quad: QuadTypes.Quad)
             return function() end
         end,
     })
+
+    quad.Dispatch.addHandler({
+        name = "InstanceChild",
+        keyType = "number",
+        priority = quad.Dispatch.HANDLER_PRIORITY_NORMAL,
+        isHandlable = function(_, _, value): boolean
+            return quad.Backend.isInst(value)
+        end,
+        process = function(inst: any, key: any, child: any, index: number)
+            quad.Bookkeeping.claimOwnerAt(child, inst, key)
+            quad.Bookkeeping.setOffsetSource(inst, key, quad.None)
+            quad.Backend.nativeInsert(inst, quad.Bookkeeping.getOffsetAt(inst, key), { child })
+            quad.Bookkeeping.setLength(inst, key, 1, inst)
+
+            return function(nextValue: any?, retracting: boolean)
+                if nextValue == child then
+                    return
+                end
+
+                quad.Backend.nativeExtract(inst, 0, { child })
+                quad.Bookkeeping.setEmpty(inst, key)
+                quad.Bookkeeping.releaseOwner(child, inst)
+            end
+        end,
+    })
 end
