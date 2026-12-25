@@ -1,4 +1,5 @@
 const gfx = require("@elume/gfx")
+const window = require("@elume/window")
 
 const UDim2 = require("./UDim2")
 const Vector2 = require("./Vector2")
@@ -8,6 +9,16 @@ const Instance = require("./Instance")
 const InstanceClass = require("./InstanceClass")
 
 const function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: number, parentY: number, parentW: number, parentH: number)
+	if inst.ClassName == "ScreenGui" then
+		const screenGui: InstanceClass.ScreenGui = inst :: any
+		if screenGui.Enabled then
+			for _, child in inst._children do
+				drawInst(child :: any, parentX, parentY, parentW, parentH)
+			end
+		end
+		return
+	end
+
 	if not inst.Visible then
 		return
 	end
@@ -33,6 +44,16 @@ const function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, paren
 	end
 end
 
-return function(root: any, width: number, height: number)
-	drawInst(root, 0, 0, width, height)
+return function(root: Instance.Instance & InstanceClass.Window)
+	if root.ClassName ~= "Window" then
+		error(`quad-elume: QuadElumeDraw needs a Window (got '{root.ClassName}')`, 2)
+	end
+
+	const width, height = window.size()
+	const color = root.BackgroundColor3
+	gfx.background(color.R, color.G, color.B)
+
+	for _, child in root._children do
+		drawInst(child :: any, 0, 0, width, height)
+	end
 end

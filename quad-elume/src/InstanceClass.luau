@@ -7,6 +7,11 @@ type UDim2 = UDim2.UDim2
 type Vector2 = Vector2.Vector2
 type Color3 = Color3.Color3
 
+export type Window = {
+    Name: string,
+    BackgroundColor3: Color3,
+}
+
 export type ScreenGui = {
     Name: string,
     Enabled: boolean,
@@ -43,6 +48,7 @@ export type ImageLabel = GuiObject & {
 export type ImageButton = ImageLabel
 
 export type InstanceClassMap = {
+    Window: Window,
     ScreenGui: ScreenGui,
     Frame: Frame,
     TextLabel: TextLabel,
@@ -54,6 +60,12 @@ export type InstanceClassMap = {
 export type InstanceClassName = keyof<InstanceClassMap>
 
 type Field<T> = (T | QuadTypes.StateMarker<T>)?
+
+export type WindowProps = {
+    Name: Field<string>,
+    BackgroundColor3: Field<Color3>,
+    [number]: any,
+}
 
 export type ScreenGuiProps = {
     Name: Field<string>,
@@ -105,6 +117,7 @@ export type ImageLabelProps = {
 }
 
 export type InstancePropsMap = {
+    Window: WindowProps,
     ScreenGui: ScreenGuiProps,
     Frame: GuiObjectProps,
     TextLabel: TextLabelProps,
@@ -149,6 +162,7 @@ const Image: ImageLabel = extend(GuiObject, {
 })
 
 const InstanceClass: InstanceClassMap = {
+    Window = { Name = "", BackgroundColor3 = Color3.new(0.1, 0.1, 0.12) },
     ScreenGui = { Name = "", Enabled = true },
     Frame = GuiObject,
     TextLabel = Text,
