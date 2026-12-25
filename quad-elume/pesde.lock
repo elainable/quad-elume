@@ -3,7 +3,7 @@
 format = 2
 name = "qwreey/quad_elume"
 version = "4.1.0"
-target = "roblox"
+target = "luau"
 
 [graph."qwreey/quad_base@4.1.0 luau"]
 direct = ["quad_base", { workspace = "qwreey/quad_base", version = "^", target = "luau" }, "dev"]

@@ -9,7 +9,7 @@ target = "roblox"
 luau = "quad-base"
 
 [workspace."qwreey/quad_elume"]
-roblox = "quad-elume"
+luau = "quad-elume"
 
 [workspace."qwreey/quad_error"]
 luau = "quad-error"
