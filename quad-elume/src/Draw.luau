@@ -3,7 +3,6 @@ const window = require("@elume/window")
 
 const UDim2 = require("./UDim2")
 const Vector2 = require("./Vector2")
-const Color3 = require("./Color3")
 
 const Instance = require("./Instance")
 const InstanceClass = require("./InstanceClass")
@@ -105,20 +104,34 @@ function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: nu
     tar.AbsolutePosition = Vector2.new(x, y)
     tar.AbsoluteSize = Vector2.new(w, h)
 
-    const rotation = math.rad(inst.Rotation or 0)
-    const radius = inst.UICorner or 0
+    const cx, cy = x + w / 2, y + h / 2
+    const rotation = math.rad(inst.Rotation)
+    const rotated = rotation ~= 0
+    if rotated then
+        gfx.push()
+        gfx.translate(cx, cy)
+        gfx.rotate(rotation)
+        gfx.translate(-cx, -cy)
+    end
 
-    const color = inst.BackgroundColor3 or Color3.new(1, 1, 1)
-    const transparency = inst.BackgroundTransparency or 0
+    const transparency = inst.BackgroundTransparency
+    const color = inst.BackgroundColor3
+    const radius = inst.UICorner
     if transparency < 1 then
         gfx.color(color.R, color.G, color.B, 1 - transparency)
-        gfx.rect(x, y, w, h, rotation, radius)
+        gfx.rect(x, y, w, h, 0, radius)
+    end
+
+    -- text / image / button / children (unchanged)
+
+    if rotated then
+        gfx.pop()
     end
 
     if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then
         DrawText(inst :: any, x, y, w, h)
     elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
-        DrawImage(inst :: any, x, y, w, h, rotation, radius)
+        DrawImage(inst :: any, x, y, w, h, 0, radius)
     end
 
     if inst.ClassName == "TextButton" or inst.ClassName == "ImageButton" then
