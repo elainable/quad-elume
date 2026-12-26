@@ -70,6 +70,51 @@ return function(quad: QuadTypes.Quad)
         end
     end
 
+    -- Child order is draw order in elume, so unlike quad-roblox these two really reorder _children
+    function quad.Backend.nativeMove(parent: Instance.Instance, fromOffset: number, elements: { any }, toOffset: number)
+        extract(parent, fromOffset, elements)
+
+        const start = math.clamp(toOffset + 1, 1, #parent._children + 1)
+        for i, child in elements do
+            table.insert(parent._children, start + i - 1, child)
+            child.Parent = parent
+        end
+    end
+
+    function quad.Backend.nativeSwap(
+        parent: Instance.Instance,
+        offsetA: number,
+        elementsA: { any },
+        offsetB: number,
+        elementsB: { any }
+    )
+        if #elementsA == 0 or #elementsB == 0 then
+            return
+        end
+
+        local first, second = elementsA, elementsB
+        local firstAt = table.find(parent._children, elementsA[1])
+        local secondAt = table.find(parent._children, elementsB[1])
+        if firstAt == nil or secondAt == nil then
+            return
+        end
+        if secondAt < firstAt then
+            first, second = second, first
+            firstAt, secondAt = secondAt, firstAt
+        end
+
+        -- rebuild as: before, second, between, first, after
+        const children = parent._children
+        const swapped = table.move(children, 1, firstAt - 1, 1, {})
+        table.move(second, 1, #second, #swapped + 1, swapped)
+        table.move(children, firstAt + #first, secondAt - 1, #swapped + 1, swapped)
+        table.move(first, 1, #first, #swapped + 1, swapped)
+        table.move(children, secondAt + #second, #children, #swapped + 1, swapped)
+
+        table.clear(children)
+        table.move(swapped, 1, #swapped, 1, children)
+    end
+
     function quad.Backend.nativeDispose(inst: Instance.Instance)
         destroy(inst)
     end
