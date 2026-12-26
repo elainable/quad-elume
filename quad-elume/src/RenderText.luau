@@ -1,6 +1,6 @@
 const gfx = require("@elume/gfx")
 
-const InstanceClass = require("./InstanceClass")
+const Instance = require("./Instance")
 
 -- gfx.font reads the file and adds a new font on every call, so each path is loaded once.
 -- The empty path is the system font.
@@ -38,11 +38,11 @@ const function wrap(font: gfx.Font, text: string, size: number, width: number): 
     return lines
 end
 
-const function layout(label: InstanceClass.TextLabel, font: gfx.Font, size: number, width: number): { string }
+const function layout(label: Instance.Instance<"TextLabel">, font: gfx.Font, size: number, width: number): { string }
     return if label.TextWrapped then wrap(font, label.Text, size, width) else string.split(label.Text, "\n")
 end
 
-const function fits(label: InstanceClass.TextLabel, font: gfx.Font, size: number, w: number, h: number): boolean
+const function fits(label: Instance.Instance<"TextLabel">, font: gfx.Font, size: number, w: number, h: number): boolean
     const lines = layout(label, font, size, w)
     const _, lineH = gfx.measure(font, "", size)
 
@@ -60,7 +60,7 @@ const function fits(label: InstanceClass.TextLabel, font: gfx.Font, size: number
 end
 
 -- The largest whole size that fits the box, by binary search
-const function scaledSize(label: InstanceClass.TextLabel, font: gfx.Font, w: number, h: number): number
+const function scaledSize(label: Instance.Instance<"TextLabel">, font: gfx.Font, w: number, h: number): number
     local low, high = 1, MAX_SCALED_SIZE
 
     while low < high do
@@ -76,7 +76,7 @@ const function scaledSize(label: InstanceClass.TextLabel, font: gfx.Font, w: num
     return low
 end
 
-return function(label: InstanceClass.TextLabel, x: number, y: number, w: number, h: number)
+return function(label: Instance.Instance<"TextLabel">, x: number, y: number, w: number, h: number)
     if label.Text == "" or label.TextTransparency >= 1 then
         return
     end

@@ -5,7 +5,6 @@ const UDim2 = require("./UDim2")
 const Vector2 = require("./Vector2")
 
 const Instance = require("./Instance")
-const InstanceClass = require("./InstanceClass")
 
 const InputPointer = require("./InputPointer")
 const RenderText = require("./RenderText")
@@ -78,12 +77,14 @@ const function drawChildren(inst: Instance.Instance, x: number, y: number, w: nu
     end
 end
 
-function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: number, parentY: number, parentW: number, parentH: number)
+function drawInst(inst: Instance.Instance, parentX: number, parentY: number, parentW: number, parentH: number)
     if inst.ClassName == "ScreenGui" then
-        const screenGui: InstanceClass.ScreenGui = inst :: any
+        const screenGui: Instance.Instance<"ScreenGui"> = inst
+
         if screenGui.Enabled then
             drawChildren(inst, parentX, parentY, parentW, parentH)
         end
+
         return
     end
 
@@ -149,7 +150,7 @@ function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: nu
     end
 end
 
-return function(root: Instance.Instance & InstanceClass.Window)
+return function(root: Instance.Instance<"ScreenGui">)
     if root.ClassName ~= "Window" then
         error(`quad-elume: QuadElumeDraw needs a Window (got '{root.ClassName}')`, 2)
     end

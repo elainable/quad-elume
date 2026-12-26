@@ -1,6 +1,6 @@
 const gfx = require("@elume/gfx")
 
-const InstanceClass = require("./InstanceClass")
+const Instance = require("./Instance")
 
 -- gfx.image decodes the file on every call, so each path is loaded once
 const images: { [string]: gfx.Image } = {}
@@ -12,7 +12,7 @@ const function loadImage(path: string): gfx.Image
 end
 
 return function(
-    label: InstanceClass.ImageLabel,
+    label: Instance.Instance<"ImageLabel">,
     x: number,
     y: number,
     w: number,

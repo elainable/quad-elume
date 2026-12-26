@@ -1,53 +1,23 @@
+const InstanceBase = require("./InstanceBase")
 const InstanceClass = require("./InstanceClass")
 
-export type DestroyingConnection = {
-    Connected: boolean,
-    Disconnect: (self: DestroyingConnection) -> (),
-    _fn: () -> (),
-}
+const Instance = {}
 
-export type Instance = {
-    ClassName: string,
-    Name: string,
-    Parent: Instance?,
+export type Instance<K="Frame"> = InstanceBase.InstanceBase & index<InstanceClass.InstanceClassMap, K>
 
-    _children: { Instance },
-    _claimed: boolean,
-    _held: { [any]: boolean },
-    _destroyed: boolean,
-    _destroying: { DestroyingConnection },
-    _tags: { [string]: true },
-    _attrs: { [string]: any },
-    _clip: { x: number, y: number, w: number, h: number }?,
-}
-
-const instance = {}
-
-function instance.new<K>(className: K & InstanceClass.InstanceClassName): Instance & index<InstanceClass.InstanceClassMap, K>
+function Instance.new<K>(className: K & InstanceClass.InstanceClassName): Instance<K>
     const defaults = (InstanceClass :: any)[className]
     if defaults == nil then
         error(`quad-elume: cannot create a '{className}'`, 2)
     end
 
-    const inst: any = {
-        Parent = nil,
-        _children = {},
-        _claimed = false,
-        _held = {},
-        _destroyed = false,
-        _destroying = {},
-        _tags = {},
-        _attrs = {},
-    }
+    const inst = InstanceBase.new<<Instance<K>>>(className)
 
     for key, value in defaults do
         inst[key] = value
     end
 
-    inst.ClassName = className
-    inst.Name = className
-
     return inst
 end
 
-return table.freeze(instance)
+return table.freeze(Instance)

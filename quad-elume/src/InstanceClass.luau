@@ -28,10 +28,15 @@ export type GuiObject = {
     ZIndex: number,
     Rotation: number,
     UICorner: number,
-    ClipsDescendants: boolean,
 
     read AbsolutePosition: Vector2,
     read AbsoluteSize: Vector2,
+    read Cliped: boolean,
+    read ClipsDescendants: boolean,
+    read Clip: {
+        Position: Vector2,
+        Size: Vector2,
+    }
 }
 
 export type Frame = GuiObject
@@ -222,10 +227,15 @@ const GuiObject: GuiObject = {
     ZIndex = 1,
     Rotation = 0,
     UICorner = 0,
-    ClipsDescendants = false,
 
     AbsolutePosition = Vector2.zero,
     AbsoluteSize = Vector2.zero,
+    Cliped = false,
+    ClipsDescendants = false,
+    Clip = {
+        Size = Vector2.zero,
+        Position = Vector2.zero,
+    }
 }
 
 const Text: TextLabel = extend(GuiObject, {
