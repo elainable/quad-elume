@@ -21,6 +21,25 @@ const function loadFont(path: string): gfx.Font
 	return font
 end
 
+-- gfx.image decodes the file on every call, so each path is loaded once
+const images: { [string]: gfx.Image } = {}
+
+const function loadImage(path: string): gfx.Image
+	const image = images[path] or gfx.image(path)
+	images[path] = image
+	return image
+end
+
+const function drawImage(label: InstanceClass.ImageLabel, x: number, y: number, w: number, h: number)
+	if label.Image == "" or label.ImageTransparency >= 1 then
+		return
+	end
+
+	const color = label.ImageColor3
+	gfx.color(color.R, color.G, color.B, 1 - label.ImageTransparency)
+	gfx.sprite(loadImage(label.Image), x, y, w, h)
+end
+
 const function drawText(label: InstanceClass.TextLabel, x: number, y: number, w: number, h: number)
 	if label.Text == "" or label.TextTransparency >= 1 then
 		return
@@ -76,6 +95,8 @@ const function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, paren
 
 	if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then
 		drawText(inst :: any, x, y, w, h)
+	elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
+		drawImage(inst :: any, x, y, w, h)
 	end
 
 	for _, child in inst._children do
