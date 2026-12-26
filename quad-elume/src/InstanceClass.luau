@@ -30,10 +30,16 @@ export type GuiObject = {
 
 export type Frame = GuiObject
 
+export type TextXAlignment = "Left" | "Center" | "Right"
+export type TextYAlignment = "Top" | "Center" | "Bottom"
+
 export type TextLabel = GuiObject & {
     Text: string,
     TextColor3: Color3,
     TextSize: number,
+    TextTransparency: number,
+    TextXAlignment: TextXAlignment,
+    TextYAlignment: TextYAlignment,
     Font: string,
 }
 
@@ -97,6 +103,9 @@ export type TextLabelProps = {
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
+    TextTransparency: Field<number>,
+    TextXAlignment: Field<TextXAlignment>,
+    TextYAlignment: Field<TextYAlignment>,
     Font: Field<string>,
     [number]: any,
 }
@@ -152,6 +161,9 @@ const Text: TextLabel = extend(GuiObject, {
     Text = "Label",
     TextColor3 = Color3.new(0, 0, 0),
     TextSize = 14,
+    TextTransparency = 0,
+    TextXAlignment = "Center",
+    TextYAlignment = "Center",
     Font = "",
 })
 

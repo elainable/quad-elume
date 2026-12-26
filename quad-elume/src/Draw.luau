@@ -8,6 +8,41 @@ const Color3 = require("./Color3")
 const Instance = require("./Instance")
 const InstanceClass = require("./InstanceClass")
 
+-- gfx.font reads the file and adds a new font on every call, so each path is loaded once
+const fonts: { [string]: gfx.Font } = {}
+
+const function loadFont(path: string): gfx.Font
+	if path == "" then
+		error("quad-elume: a TextLabel needs a Font (a font file path)", 0)
+	end
+
+	const font = fonts[path] or gfx.font(path)
+	fonts[path] = font
+	return font
+end
+
+const function drawText(label: InstanceClass.TextLabel, x: number, y: number, w: number, h: number)
+	if label.Text == "" or label.TextTransparency >= 1 then
+		return
+	end
+
+	const font = loadFont(label.Font)
+	const textW, textH = gfx.measure(font, label.Text, label.TextSize)
+
+	const textX = if label.TextXAlignment == "Left"
+		then x
+		elseif label.TextXAlignment == "Right" then x + w - textW
+		else x + (w - textW) / 2
+	const textY = if label.TextYAlignment == "Top"
+		then y
+		elseif label.TextYAlignment == "Bottom" then y + h - textH
+		else y + (h - textH) / 2
+
+	const color = label.TextColor3
+	gfx.color(color.R, color.G, color.B, 1 - label.TextTransparency)
+	gfx.text(font, label.Text, textX, textY, label.TextSize)
+end
+
 const function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: number, parentY: number, parentW: number, parentH: number)
 	if inst.ClassName == "ScreenGui" then
 		const screenGui: InstanceClass.ScreenGui = inst :: any
@@ -37,6 +72,10 @@ const function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, paren
 	if transparency < 1 then
 		gfx.color(color.R, color.G, color.B, 1 - transparency)
 		gfx.rect(x, y, w, h)
+	end
+
+	if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then
+		drawText(inst :: any, x, y, w, h)
 	end
 
 	for _, child in inst._children do
