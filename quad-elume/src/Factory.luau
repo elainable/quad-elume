@@ -3,6 +3,8 @@ const FactoryElement = require("./FactoryElement")
 const FactoryLifetime = require("./FactoryLifetime")
 const FactoryHandler = require("./FactoryHandler")
 const FactoryNative = require("./FactoryNative")
+const FactoryMetadata = require("./FactoryMetadata")
+const FactoryTime = require("./FactoryTime")
 
 return function(quad: QuadTypes.Quad)
     const factory = {}
@@ -18,6 +20,8 @@ return function(quad: QuadTypes.Quad)
     FactoryLifetime(quad)
     FactoryHandler(quad)
     FactoryNative(quad)
+    FactoryMetadata(quad)
+    FactoryTime(quad)
 
     return table.freeze(factory)
 end

@@ -52,6 +52,16 @@ return function(quad: QuadTypes.Quad)
         inst._claimed = true
     end
 
+    -- Mappers find children by Name; with a class name, a child of another class is not a match
+    function quad.Backend.nativeFindChild(inst: Instance.Instance, key: any, className: string?): Instance.Instance?
+        for _, child in inst._children do
+            if child.Name == key and (className == nil or child.ClassName == className) then
+                return child
+            end
+        end
+        return nil
+    end
+
     function quad.Backend.nativeInsert(parent: Instance.Instance, offset: number, elements: { any })
         for i, child in elements do
             table.insert(parent._children, offset + i, child)

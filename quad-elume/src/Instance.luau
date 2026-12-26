@@ -16,6 +16,8 @@ export type Instance = {
     _held: { [any]: boolean },
     _destroyed: boolean,
     _destroying: { DestroyingConnection },
+    _tags: { [string]: true },
+    _attrs: { [string]: any },
 }
 
 const instance = {}
@@ -33,6 +35,8 @@ function instance.new<K>(className: K & InstanceClass.InstanceClassName): Instan
         _held = {},
         _destroyed = false,
         _destroying = {},
+        _tags = {},
+        _attrs = {},
     }
 
     for key, value in defaults do
