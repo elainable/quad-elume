@@ -27,5 +27,5 @@ end
 
 return {
     QuadElume = QuadElume,
-    QuadElumeDraw = require("@self/Draw")
+    QuadElumeDraw = require("@self/Render")
 }

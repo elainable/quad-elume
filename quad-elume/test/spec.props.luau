@@ -11,6 +11,18 @@ gfx.color = function() end
 gfx.rect = function(x, y, w, h, rotation, radius)
     table.insert(calls, `rect {x} {y} {w} {h} {rotation} {radius}`)
 end
+gfx.push = function()
+    table.insert(calls, "push")
+end
+gfx.pop = function()
+    table.insert(calls, "pop")
+end
+gfx.translate = function(x, y)
+    table.insert(calls, `translate {x} {y}`)
+end
+gfx.rotate = function(angle)
+    table.insert(calls, `rotate {angle}`)
+end
 gfx.clip = function(x, y, w, h)
     table.insert(calls, if x then `clip {x} {y} {w} {h}` else "clip")
 end
@@ -62,9 +74,18 @@ const function frame(size: number, extra: { [any]: any }?)
     return quad.Elem "Frame"(props)
 end
 
--- Rotation is degrees, UICorner is pixels
+-- Rotation is degrees and turns the node and its children around its center, UICorner is pixels
 assert(
-    draw(quad.Elem "Window" { frame(10, { Rotation = 180, UICorner = 4 }) }) == `rect 0 0 10 10 {math.pi} 4`,
+    draw(quad.Elem "Window" { frame(10, { Rotation = 180, UICorner = 4, frame(2) }) })
+        == table.concat({
+            "push",
+            "translate 5 5",
+            `rotate {math.pi}`,
+            "translate -5 -5",
+            "rect 0 0 10 10 0 4",
+            "rect 0 0 2 2 0 0",
+            "pop",
+        }, "\n"),
     table.concat(calls, "\n")
 )
 

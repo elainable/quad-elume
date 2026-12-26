@@ -7,9 +7,9 @@ const Vector2 = require("./Vector2")
 const Instance = require("./Instance")
 const InstanceClass = require("./InstanceClass")
 
-const Input = require("./Input")
-const DrawText = require("./DrawText")
-const DrawImage = require("./DrawImage")
+const Pointer = require("./Pointer")
+const RenderText = require("./RenderText")
+const RenderImage = require("./RenderImage")
 
 type Rect = { x: number, y: number, w: number, h: number }
 
@@ -123,14 +123,14 @@ function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: nu
     end
 
     if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then
-        DrawText(inst :: any, x, y, w, h)
+        RenderText(inst :: any, x, y, w, h)
     elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
-        DrawImage(inst :: any, x, y, w, h, 0, radius)
+        RenderImage(inst :: any, x, y, w, h, 0, radius)
     end
 
     if inst.ClassName == "TextButton" or inst.ClassName == "ImageButton" then
         tar._clip = clip
-        table.insert(Input.buttons, inst)
+        table.insert(Pointer.buttons, inst)
     end
 
     if inst.ClipsDescendants then
@@ -160,5 +160,5 @@ return function(root: Instance.Instance & InstanceClass.Window)
 
     drawChildren(root, 0, 0, width, height)
 
-    Input.processInput()
+    Pointer.processInput()
 end
