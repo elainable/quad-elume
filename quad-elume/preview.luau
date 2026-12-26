@@ -21,13 +21,13 @@ const card = Frame {
     Position = UDim2.fromScale(0.5, 0.5),
     Size = UDim2.fromOffset(240, 160),
     BackgroundColor3 = Color3.fromRGB(35, 35, 42),
-    -- UICorner = 12,
+    UICorner = 12,
 
     TextLabel {
         Size = UDim2.new(1, 0, 0, 48),
         BackgroundTransparency = 1,
         TextColor3 = Color3.fromRGB(255, 255, 255),
-        -- TextScaled = true,
+        TextScaled = true,
         Text = countText,
     },
 

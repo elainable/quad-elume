@@ -26,6 +26,9 @@ export type GuiObject = {
     BackgroundTransparency: number,
     Visible: boolean,
     ZIndex: number,
+    Rotation: number,
+    UICorner: number,
+    ClipsDescendants: boolean,
 
     read AbsolutePosition: Vector2,
     read AbsoluteSize: Vector2,
@@ -43,18 +46,23 @@ export type TextLabel = GuiObject & {
     TextTransparency: number,
     TextXAlignment: TextXAlignment,
     TextYAlignment: TextYAlignment,
+    TextWrapped: boolean,
+    TextScaled: boolean,
     Font: string,
 }
 
 export type TextButton = TextLabel & { Activated: (() -> ())? }
 
+export type ScaleType = "Stretch" | "Fit" | "Crop"
+
 export type ImageLabel = GuiObject & {
     Image: string,
     ImageColor3: Color3,
     ImageTransparency: number,
+    ScaleType: ScaleType,
 }
 
-export type ImageButton = ImageLabel
+export type ImageButton = ImageLabel & { Activated: (() -> ())? }
 
 export type InstanceClassMap = {
     Window: Window,
@@ -91,6 +99,9 @@ export type GuiObjectProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
     [number]: any,
 }
 
@@ -103,12 +114,17 @@ export type TextLabelProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
     TextTransparency: Field<number>,
     TextXAlignment: Field<TextXAlignment>,
     TextYAlignment: Field<TextYAlignment>,
+    TextWrapped: Field<boolean>,
+    TextScaled: Field<boolean>,
     Font: Field<string>,
     [number]: any,
 }
@@ -122,12 +138,17 @@ export type TextButtonProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
     TextTransparency: Field<number>,
     TextXAlignment: Field<TextXAlignment>,
     TextYAlignment: Field<TextYAlignment>,
+    TextWrapped: Field<boolean>,
+    TextScaled: Field<boolean>,
     Font: Field<string>,
     Activated: (() -> ())?,
     [number]: any,
@@ -142,9 +163,33 @@ export type ImageLabelProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
     Image: Field<string>,
     ImageColor3: Field<Color3>,
     ImageTransparency: Field<number>,
+    ScaleType: Field<ScaleType>,
+    [number]: any,
+}
+
+export type ImageButtonProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
+    Image: Field<string>,
+    ImageColor3: Field<Color3>,
+    ImageTransparency: Field<number>,
+    ScaleType: Field<ScaleType>,
+    Activated: (() -> ())?,
     [number]: any,
 }
 
@@ -155,7 +200,7 @@ export type InstancePropsMap = {
     TextLabel: TextLabelProps,
     TextButton: TextButtonProps,
     ImageLabel: ImageLabelProps,
-    ImageButton: ImageLabelProps,
+    ImageButton: ImageButtonProps,
 }
 
 local function extend(base: any, extra: { [string]: any }): any
@@ -175,6 +220,9 @@ const GuiObject: GuiObject = {
     BackgroundTransparency = 0,
     Visible = true,
     ZIndex = 1,
+    Rotation = 0,
+    UICorner = 0,
+    ClipsDescendants = false,
 
     AbsolutePosition = Vector2.zero,
     AbsoluteSize = Vector2.zero,
@@ -188,6 +236,8 @@ const Text: TextLabel = extend(GuiObject, {
     TextTransparency = 0,
     TextXAlignment = "Center",
     TextYAlignment = "Center",
+    TextWrapped = false,
+    TextScaled = false,
     Font = "",
 })
 
@@ -195,6 +245,7 @@ const Image: ImageLabel = extend(GuiObject, {
     Image = "",
     ImageColor3 = Color3.new(1, 1, 1),
     ImageTransparency = 0,
+    ScaleType = "Stretch",
 })
 
 const InstanceClass: InstanceClassMap = {
@@ -204,7 +255,7 @@ const InstanceClass: InstanceClassMap = {
     TextLabel = Text,
     TextButton = extend(Text, { Text = "Button" }),
     ImageLabel = Image,
-    ImageButton = Image,
+    ImageButton = extend(Image, {}),
 }
 
 return table.freeze(InstanceClass)

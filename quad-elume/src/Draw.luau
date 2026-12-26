@@ -9,128 +9,145 @@ const Instance = require("./Instance")
 const InstanceClass = require("./InstanceClass")
 
 const Input = require("./Input")
+const DrawText = require("./DrawText")
+const DrawImage = require("./DrawImage")
 
--- gfx.font reads the file and adds a new font on every call, so each path is loaded once
-const fonts: { [string]: gfx.Font } = {}
-local default_font: gfx.Font
+type Rect = { x: number, y: number, w: number, h: number }
 
-const function loadFont(path: string): gfx.Font
-    if path == "" then
-        if not default_font then
-            default_font = gfx.font()
-        end
+-- gfx.clip does not nest, so the clip of the nearest ClipsDescendants ancestor is kept here
+local clip: Rect? = nil
 
-        return default_font
+const function setClip(rect: Rect?)
+    if rect then
+        gfx.clip(rect.x, rect.y, rect.w, rect.h)
+    else
+        gfx.clip()
+    end
+end
+
+const function intersect(outer: Rect?, inner: Rect): Rect
+    if outer == nil then
+        return inner
     end
 
-	const font = fonts[path] or gfx.font(path)
-	fonts[path] = font
-	return font
+    const x = math.max(outer.x, inner.x)
+    const y = math.max(outer.y, inner.y)
+    const right = math.min(outer.x + outer.w, inner.x + inner.w)
+    const bottom = math.min(outer.y + outer.h, inner.y + inner.h)
+    return { x = x, y = y, w = math.max(right - x, 0), h = math.max(bottom - y, 0) }
 end
 
--- gfx.image decodes the file on every call, so each path is loaded once
-const images: { [string]: gfx.Image } = {}
-
-const function loadImage(path: string): gfx.Image
-	const image = images[path] or gfx.image(path)
-	images[path] = image
-	return image
+const function zIndexOf(inst: any): number
+    return inst.ZIndex or 1
 end
 
-const function drawImage(label: InstanceClass.ImageLabel, x: number, y: number, w: number, h: number)
-	if label.Image == "" or label.ImageTransparency >= 1 then
-		return
-	end
+-- Siblings draw from the lowest ZIndex up, in insertion order within one ZIndex
+const function byZIndex(children: { any }): { any }
+    local ordered = true
+    for i = 2, #children do
+        if zIndexOf(children[i]) < zIndexOf(children[i - 1]) then
+            ordered = false
+            break
+        end
+    end
 
-	const color = label.ImageColor3
-	gfx.color(color.R, color.G, color.B, 1 - label.ImageTransparency)
-	gfx.sprite(loadImage(label.Image), x, y, w, h)
+    if ordered then
+        return children
+    end
+
+    const index = {}
+    for i, child in children do
+        index[child] = i
+    end
+
+    const sorted = table.clone(children)
+    table.sort(sorted, function(a, b)
+        const za, zb = zIndexOf(a), zIndexOf(b)
+        if za ~= zb then
+            return za < zb
+        end
+        return index[a] < index[b]
+    end)
+    return sorted
 end
 
-const function drawText(label: InstanceClass.TextLabel, x: number, y: number, w: number, h: number)
-	if label.Text == "" or label.TextTransparency >= 1 then
-		return
-	end
+local drawInst: (inst: any, parentX: number, parentY: number, parentW: number, parentH: number) -> ()
 
-	const font = loadFont(label.Font)
-	const textW, textH = gfx.measure(font, label.Text, label.TextSize)
-
-	const textX = if label.TextXAlignment == "Left"
-		then x
-		elseif label.TextXAlignment == "Right" then x + w - textW
-		else x + (w - textW) / 2
-	const textY = if label.TextYAlignment == "Top"
-		then y
-		elseif label.TextYAlignment == "Bottom" then y + h - textH
-		else y + (h - textH) / 2
-
-	const color = label.TextColor3
-	gfx.color(color.R, color.G, color.B, 1 - label.TextTransparency)
-	gfx.text(font, label.Text, textX, textY, label.TextSize)
+const function drawChildren(inst: Instance.Instance, x: number, y: number, w: number, h: number)
+    for _, child in byZIndex(inst._children) do
+        drawInst(child, x, y, w, h)
+    end
 end
 
-const function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: number, parentY: number, parentW: number, parentH: number)
-	if inst.ClassName == "ScreenGui" then
-		const screenGui: InstanceClass.ScreenGui = inst :: any
-		if screenGui.Enabled then
-			for _, child in inst._children do
-				drawInst(child :: any, parentX, parentY, parentW, parentH)
-			end
-		end
-		return
-	end
+function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: number, parentY: number, parentW: number, parentH: number)
+    if inst.ClassName == "ScreenGui" then
+        const screenGui: InstanceClass.ScreenGui = inst :: any
+        if screenGui.Enabled then
+            drawChildren(inst, parentX, parentY, parentW, parentH)
+        end
+        return
+    end
 
-	if not inst.Visible then
-		return
-	end
+    if not inst.Visible then
+        return
+    end
 
-	const size = inst.Size or UDim2.new()
-	const position = inst.Position or UDim2.new()
-	const anchor = inst.AnchorPoint or Vector2.zero
+    const size = inst.Size or UDim2.new()
+    const position = inst.Position or UDim2.new()
+    const anchor = inst.AnchorPoint or Vector2.zero
 
-	const w = parentW * size.X.Scale + size.X.Offset
-	const h = parentH * size.Y.Scale + size.Y.Offset
-	const x = parentX + parentW * position.X.Scale + position.X.Offset - w * anchor.X
-	const y = parentY + parentH * position.Y.Scale + position.Y.Offset - h * anchor.Y
+    const w = parentW * size.X.Scale + size.X.Offset
+    const h = parentH * size.Y.Scale + size.Y.Offset
+    const x = parentX + parentW * position.X.Scale + position.X.Offset - w * anchor.X
+    const y = parentY + parentH * position.Y.Scale + position.Y.Offset - h * anchor.Y
 
     const tar: any = inst
     tar.AbsolutePosition = Vector2.new(x, y)
     tar.AbsoluteSize = Vector2.new(w, h)
 
-	const color = inst.BackgroundColor3 or Color3.new(1, 1, 1)
-	const transparency = inst.BackgroundTransparency or 0
-	if transparency < 1 then
-		gfx.color(color.R, color.G, color.B, 1 - transparency)
-		gfx.rect(x, y, w, h)
-	end
+    const rotation = math.rad(inst.Rotation or 0)
+    const radius = inst.UICorner or 0
 
-	if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then
-		drawText(inst :: any, x, y, w, h)
-	elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
-		drawImage(inst :: any, x, y, w, h)
-	end
+    const color = inst.BackgroundColor3 or Color3.new(1, 1, 1)
+    const transparency = inst.BackgroundTransparency or 0
+    if transparency < 1 then
+        gfx.color(color.R, color.G, color.B, 1 - transparency)
+        gfx.rect(x, y, w, h, rotation, radius)
+    end
+
+    if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then
+        DrawText(inst :: any, x, y, w, h)
+    elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
+        DrawImage(inst :: any, x, y, w, h, rotation, radius)
+    end
 
     if inst.ClassName == "TextButton" or inst.ClassName == "ImageButton" then
+        tar._clip = clip
         table.insert(Input.buttons, inst)
     end
 
-	for _, child in inst._children do
-		drawInst(child :: any, x, y, w, h)
-	end
+    if inst.ClipsDescendants then
+        const outer = clip
+        clip = intersect(outer, { x = x, y = y, w = w, h = h })
+        setClip(clip)
+        drawChildren(inst, x, y, w, h)
+        clip = outer
+        setClip(outer)
+    else
+        drawChildren(inst, x, y, w, h)
+    end
 end
 
 return function(root: Instance.Instance & InstanceClass.Window)
-	if root.ClassName ~= "Window" then
-		error(`quad-elume: QuadElumeDraw needs a Window (got '{root.ClassName}')`, 2)
-	end
+    if root.ClassName ~= "Window" then
+        error(`quad-elume: QuadElumeDraw needs a Window (got '{root.ClassName}')`, 2)
+    end
 
-	const width, height = window.size()
-	const color = root.BackgroundColor3
-	gfx.background(color.R, color.G, color.B)
+    const width, height = window.size()
+    const color = root.BackgroundColor3
+    gfx.background(color.R, color.G, color.B)
 
-	for _, child in root._children do
-		drawInst(child :: any, 0, 0, width, height)
-	end
+    drawChildren(root, 0, 0, width, height)
 
     Input.processInput()
 end

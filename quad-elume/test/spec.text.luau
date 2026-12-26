@@ -54,5 +54,13 @@ assert(calls[2] == "text font.ttf hello 150 15 20", calls[2])
 
 assert(loads == 1, `font loaded {loads} times`)
 
-const noFont = quad.Elem "Window" { quad.Elem "TextLabel" {} }
-assert(not pcall(QuadElume.QuadElumeDraw, noFont))
+-- an empty Font loads the system font once
+table.clear(calls)
+const systemFont = quad.Elem "Window" {
+    quad.Elem "TextLabel" { BackgroundTransparency = 1 },
+    quad.Elem "TextLabel" { BackgroundTransparency = 1 },
+}
+QuadElume.QuadElumeDraw(systemFont)
+QuadElume.QuadElumeDraw(systemFont)
+assert(calls[2] == "text nil Label 75 18 14", calls[2])
+assert(loads == 2, `font loaded {loads} times`)
