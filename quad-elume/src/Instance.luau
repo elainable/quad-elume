@@ -18,6 +18,7 @@ export type Instance = {
     _destroying: { DestroyingConnection },
     _tags: { [string]: true },
     _attrs: { [string]: any },
+    _clip: { x: number, y: number, w: number, h: number }?,
 }
 
 const instance = {}

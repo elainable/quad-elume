@@ -22,7 +22,6 @@ const card = Frame {
     Size = UDim2.fromOffset(240, 160),
     BackgroundColor3 = Color3.fromRGB(35, 35, 42),
     UICorner = 12,
-    Rotation = 45,
 
     TextLabel {
         Size = UDim2.new(1, 0, 0, 48),
