@@ -122,12 +122,6 @@ function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: nu
         gfx.rect(x, y, w, h, 0, radius)
     end
 
-    -- text / image / button / children (unchanged)
-
-    if rotated then
-        gfx.pop()
-    end
-
     if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then
         DrawText(inst :: any, x, y, w, h)
     elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
@@ -148,6 +142,10 @@ function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, parentX: nu
         setClip(outer)
     else
         drawChildren(inst, x, y, w, h)
+    end
+
+    if rotated then
+        gfx.pop()
     end
 end
 
