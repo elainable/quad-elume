@@ -101,7 +101,7 @@ function gfx.line(x1: number, y1: number, x2: number, y2: number, thickness: num
 	@param path string
 	@return Font
 ]=]
-function gfx.font(path: string): Font end
+function gfx.font(path: string?): Font end
 
 --[=[
 	Draws text in the current color. `\n` starts a new line.

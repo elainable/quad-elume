@@ -26,6 +26,9 @@ export type GuiObject = {
     BackgroundTransparency: number,
     Visible: boolean,
     ZIndex: number,
+
+    read AbsolutePosition: Vector2,
+    read AbsoluteSize: Vector2,
 }
 
 export type Frame = GuiObject
@@ -43,7 +46,7 @@ export type TextLabel = GuiObject & {
     Font: string,
 }
 
-export type TextButton = TextLabel
+export type TextButton = TextLabel & { Activated: (() -> ())? }
 
 export type ImageLabel = GuiObject & {
     Image: string,
@@ -110,6 +113,26 @@ export type TextLabelProps = {
     [number]: any,
 }
 
+export type TextButtonProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    Text: Field<string>,
+    TextColor3: Field<Color3>,
+    TextSize: Field<number>,
+    TextTransparency: Field<number>,
+    TextXAlignment: Field<TextXAlignment>,
+    TextYAlignment: Field<TextYAlignment>,
+    Font: Field<string>,
+    Activated: (() -> ())?,
+    [number]: any,
+}
+
 export type ImageLabelProps = {
     Name: Field<string>,
     Size: Field<UDim2>,
@@ -130,7 +153,7 @@ export type InstancePropsMap = {
     ScreenGui: ScreenGuiProps,
     Frame: GuiObjectProps,
     TextLabel: TextLabelProps,
-    TextButton: TextLabelProps,
+    TextButton: TextButtonProps,
     ImageLabel: ImageLabelProps,
     ImageButton: ImageLabelProps,
 }
@@ -152,6 +175,9 @@ const GuiObject: GuiObject = {
     BackgroundTransparency = 0,
     Visible = true,
     ZIndex = 1,
+
+    AbsolutePosition = Vector2.zero,
+    AbsoluteSize = Vector2.zero,
 }
 
 const Text: TextLabel = extend(GuiObject, {

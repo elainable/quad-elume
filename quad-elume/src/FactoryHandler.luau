@@ -39,4 +39,19 @@ return function(quad: QuadTypes.Quad)
             end
         end,
     })
+
+    quad.Dispatch.addHandler({
+        name = "Event",
+        keyType = "string",
+        priority = quad.Dispatch.HANDLER_PRIORITY_NORMAL + 1,
+        isHandlable = function(node: any, key: any, value: any): boolean
+            return key == "Activated" and type(value) == "function"
+        end,
+        process = function(inst, key, value, index)
+            inst[key] = value
+            return function()
+                inst[key] = nil
+            end
+        end,
+    })
 end

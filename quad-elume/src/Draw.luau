@@ -8,13 +8,20 @@ const Color3 = require("./Color3")
 const Instance = require("./Instance")
 const InstanceClass = require("./InstanceClass")
 
+const Input = require("./Input")
+
 -- gfx.font reads the file and adds a new font on every call, so each path is loaded once
 const fonts: { [string]: gfx.Font } = {}
+local default_font: gfx.Font
 
 const function loadFont(path: string): gfx.Font
-	if path == "" then
-		error("quad-elume: a TextLabel needs a Font (a font file path)", 0)
-	end
+    if path == "" then
+        if not default_font then
+            default_font = gfx.font()
+        end
+
+        return default_font
+    end
 
 	const font = fonts[path] or gfx.font(path)
 	fonts[path] = font
@@ -86,6 +93,10 @@ const function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, paren
 	const x = parentX + parentW * position.X.Scale + position.X.Offset - w * anchor.X
 	const y = parentY + parentH * position.Y.Scale + position.Y.Offset - h * anchor.Y
 
+    const tar: any = inst
+    tar.AbsolutePosition = Vector2.new(x, y)
+    tar.AbsoluteSize = Vector2.new(w, h)
+
 	const color = inst.BackgroundColor3 or Color3.new(1, 1, 1)
 	const transparency = inst.BackgroundTransparency or 0
 	if transparency < 1 then
@@ -98,6 +109,10 @@ const function drawInst(inst: Instance.Instance & InstanceClass.GuiObject, paren
 	elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
 		drawImage(inst :: any, x, y, w, h)
 	end
+
+    if inst.ClassName == "TextButton" or inst.ClassName == "ImageButton" then
+        table.insert(Input.buttons, inst)
+    end
 
 	for _, child in inst._children do
 		drawInst(child :: any, x, y, w, h)
@@ -116,4 +131,6 @@ return function(root: Instance.Instance & InstanceClass.Window)
 	for _, child in root._children do
 		drawInst(child :: any, 0, 0, width, height)
 	end
+
+    Input.processInput()
 end

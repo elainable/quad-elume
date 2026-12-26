@@ -1,40 +1,54 @@
-const time = require("@elume/time")
-const Quad = require("./luau_packages/quad_base")
 const QuadElume = require("./src")
+const UDim2 = require("./src/UDim2")
+const Color3 = require("./src/Color3")
+const Vector2 = require("./src/Vector2")
+const Quad = require("./luau_packages/quad_base")
 
-const quad = Quad.NewModule():UseProvider(QuadElume.QuadElume)
+const q = Quad.NewModule():UseProvider(QuadElume.QuadElume)
 
--- elume ships no font; point this at any .ttf/.otf (relative paths start at this folder)
-const FONT = "C:/Windows/Fonts/segoeui.ttf"
+const Frame = q.Elem "Frame"
+const TextLabel = q.Elem "TextLabel"
+const TextButton = q.Elem "TextButton"
 
-const position = quad.Source(quad.UDim2.fromScale(0.5, 0.5))
+const count = q.Source(0)
 
-const root = quad.Elem "Window" {
-    BackgroundColor3 = quad.Color3.new(0.1, 0.1, 0.12),
+const countText = count:Compute(function(c)
+    return `카운트: {c:Get()}`
+end)
 
-    quad.Elem "ScreenGui" {
-        quad.Elem "Frame" {
-            Size = quad.UDim2.fromOffset(200, 100),
-            Position = position,
-            AnchorPoint = quad.Vector2.new(0.5, 0.5),
-            BackgroundColor3 = quad.Color3.fromRGB(255, 80, 80),
+const card = Frame {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(240, 160),
+    BackgroundColor3 = Color3.fromRGB(35, 35, 42),
+    -- UICorner = 12,
 
-            quad.Elem "TextLabel" {
-                Size = quad.UDim2.fromScale(1, 1),
-                BackgroundTransparency = 1,
-                Text = "quad-elume",
-                TextSize = 24,
-                TextColor3 = quad.Color3.new(1, 1, 1),
-                Font = FONT,
-            },
-        },
+    TextLabel {
+        Size = UDim2.new(1, 0, 0, 48),
+        BackgroundTransparency = 1,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        -- TextScaled = true,
+        Text = countText,
+    },
+
+    TextButton {
+        Position = UDim2.new(0, 20, 1, -62),
+        Size = UDim2.new(1, -40, 0, 42),
+        Text = "+ 1",
+
+        Activated = function()
+            count:Set(count:Get() + 1)
+        end,
     },
 }
 
+const root = q.Elem "Window" {
+    card
+}
+
+const time = require("@elume/time")
+time.set_limit(60)
 while true do
-    position:Set(quad.UDim2.new(0.5, math.sin(time.elapsed()) * 200, 0.5, 0))
-
     QuadElume.QuadElumeDraw(root)
-
     time.frame()
 end
