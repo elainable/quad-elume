@@ -1,6 +1,48 @@
 const QuadTypes = require("../luau_packages/quad_types")
 const Instance = require("./Instance")
 
+-- Takes elements out of the tree; newElements, when given, go where the first removed one was
+const function extract(parent: Instance.Instance, offset: number, elements: { any }, newElements: { any }?)
+    local at: number? = nil
+
+    for _, child in elements do
+        const i = table.find(parent._children, child)
+        if i then
+            table.remove(parent._children, i)
+            at = if at == nil then i else math.min(at, i)
+        end
+        child.Parent = nil
+    end
+
+    if newElements then
+        const start = at or math.min(offset + 1, #parent._children + 1)
+        for i, child in newElements do
+            table.insert(parent._children, start + i - 1, child)
+            child.Parent = parent
+        end
+    end
+end
+
+-- Destroys the whole subtree like Roblox's Destroy, so Effects bound to descendants clean up too
+const function destroy(inst: Instance.Instance)
+    if inst._destroyed then
+        return
+    end
+    inst._destroyed = true
+
+    for _, child in inst._children do
+        destroy(child)
+    end
+
+    for _, connection in table.clone(inst._destroying) do
+        if connection.Connected then
+            connection.Connected = false
+            connection._fn()
+        end
+    end
+    table.clear(inst._destroying)
+end
+
 return function(quad: QuadTypes.Quad)
     function quad.Backend.isClaimed(inst: Instance.Instance): boolean
         return inst._claimed and not inst._destroyed
@@ -17,13 +59,30 @@ return function(quad: QuadTypes.Quad)
         end
     end
 
-    function quad.Backend.nativeExtract(parent: Instance.Instance, offset: number, elements: { any })
+    function quad.Backend.nativeExtract(parent: Instance.Instance, offset: number, elements: { any }, newElements: { any }?)
+        extract(parent, offset, elements, newElements)
+    end
+
+    function quad.Backend.nativeRemove(parent: Instance.Instance, offset: number, elements: { any }, newElements: { any }?)
+        extract(parent, offset, elements, newElements)
         for _, child in elements do
-            const i = table.find(parent._children, child)
-            if i then
-                table.remove(parent._children, i)
-            end
-            child.Parent = nil
+            destroy(child)
         end
+    end
+
+    function quad.Backend.nativeDispose(inst: Instance.Instance)
+        destroy(inst)
+    end
+
+    function quad.Backend.onDestroying(inst: Instance.Instance, fn: () -> ()): Instance.DestroyingConnection
+        const connection: Instance.DestroyingConnection = {
+            Connected = true,
+            Disconnect = function(self: Instance.DestroyingConnection)
+                self.Connected = false
+            end,
+            _fn = fn,
+        }
+        table.insert(inst._destroying, connection)
+        return connection
     end
 end

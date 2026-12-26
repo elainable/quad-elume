@@ -1,5 +1,11 @@
 const InstanceClass = require("./InstanceClass")
 
+export type DestroyingConnection = {
+    Connected: boolean,
+    Disconnect: (self: DestroyingConnection) -> (),
+    _fn: () -> (),
+}
+
 export type Instance = {
     ClassName: string,
     Name: string,
@@ -9,6 +15,7 @@ export type Instance = {
     _claimed: boolean,
     _held: { [any]: boolean },
     _destroyed: boolean,
+    _destroying: { DestroyingConnection },
 }
 
 const instance = {}
@@ -25,6 +32,7 @@ function instance.new<K>(className: K & InstanceClass.InstanceClassName): Instan
         _claimed = false,
         _held = {},
         _destroyed = false,
+        _destroying = {},
     }
 
     for key, value in defaults do
