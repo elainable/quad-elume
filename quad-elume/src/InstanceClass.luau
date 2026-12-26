@@ -135,8 +135,6 @@ export type InstancePropsMap = {
     ImageButton: ImageLabelProps,
 }
 
-export type Elem = <K>(name: K & InstanceClassName) -> (props: index<InstancePropsMap, K>) -> index<InstanceClassMap, K>
-
 local function extend(base: any, extra: { [string]: any }): any
     const merged = table.clone(base)
     for key, value in extra do

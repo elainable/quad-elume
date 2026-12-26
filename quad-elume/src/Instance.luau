@@ -13,7 +13,7 @@ export type Instance = {
 
 const instance = {}
 
-function instance.new<K>(className: K & InstanceClass.InstanceClassName): index<InstanceClass.InstanceClassMap, K>
+function instance.new<K>(className: K & InstanceClass.InstanceClassName): Instance & index<InstanceClass.InstanceClassMap, K>
     const defaults = (InstanceClass :: any)[className]
     if defaults == nil then
         error(`quad-elume: cannot create a '{className}'`, 2)
