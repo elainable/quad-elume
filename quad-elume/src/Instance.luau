@@ -16,6 +16,8 @@ function Instance.new<K>(className: K & InstanceClass.InstanceClassName): Instan
     for key, value in defaults do
         inst[key] = value
     end
+    -- like Roblox, a new instance is named after its class
+    inst.Name = className
 
     return inst
 end

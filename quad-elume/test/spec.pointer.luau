@@ -1,0 +1,187 @@
+--[[
+	Pointer - after each frame is drawn, the mouse is tested against every GuiObject drawn in it.
+	Hover and wheel events go to every GuiObject under the mouse, top first; button events go to the
+	top button only. A hit is tested in the object's own unrotated space and inside its Clip.
+	Event names and arguments follow Roblox (x, y in screen pixels).
+]]
+
+const fake = require("./fake")
+const quad: any = fake.newQuad()
+const UDim2 = quad.UDim2
+
+const log = {}
+
+const function record(name: string): (...any) -> ()
+    return function(...)
+        const args = { ... }
+        table.insert(log, if #args > 0 then `{name} {table.concat(args, " ")}` else name)
+    end
+end
+
+const function take(): string
+    const text = table.concat(log, "\n")
+    table.clear(log)
+    return text
+end
+
+const function button(name: string, props: { [any]: any }): any
+    const all: { [any]: any } = {
+        Activated = record(`{name} activated`),
+        MouseButton1Click = record(`{name} click`),
+    }
+    for key, value in props do
+        all[key] = value
+    end
+    return quad.Elem "TextButton"(all)
+end
+
+print("=== 1. hover - Enter, Moved, Leave가 마우스 아래 전부에게, 위에서부터 ===")
+do
+    const root = quad.Elem "Window" {
+        quad.Elem "Frame" {
+            Size = UDim2.fromOffset(100, 100),
+            MouseEnter = record("outer enter"),
+            MouseLeave = record("outer leave"),
+            MouseMoved = record("outer moved"),
+            quad.Elem "TextButton" {
+                Size = UDim2.fromOffset(50, 50),
+                MouseEnter = record("inner enter"),
+                MouseLeave = record("inner leave"),
+            },
+        },
+    }
+    fake.frame(root, 10, 10)
+    assert(take() == "inner enter 10 10\nouter enter 10 10", "enter")
+    fake.frame(root, 10, 10)
+    assert(take() == "", "no move, no event")
+    fake.frame(root, 70, 10)
+    assert(take() == "inner leave 70 10\nouter moved 70 10", "leave the inner one, move in the outer one")
+    fake.frame(root, 200, 10)
+    assert(take() == "outer leave 200 10", "leave everything")
+    print("PASS")
+end
+
+print()
+print("=== 2. wheel - 앞으로와 뒤로, 마우스 아래 전부에게 ===")
+do
+    const root = quad.Elem "Window" {
+        quad.Elem "Frame" {
+            Size = UDim2.fromOffset(100, 100),
+            MouseWheelForward = record("forward"),
+            MouseWheelBackward = record("backward"),
+        },
+    }
+    fake.mouse.wheel = 1
+    fake.frame(root, 10, 10)
+    fake.mouse.wheel = -2
+    fake.frame(root, 10, 10)
+    fake.mouse.wheel = 1
+    fake.frame(root, 200, 10)
+    assert(take() == "forward 10 10\nbackward 10 10", "wheel")
+    print("PASS")
+end
+
+print()
+print("=== 3. 버튼 - Down, Up, Click, Activated 순서, 오른쪽은 Activated 없이 ===")
+do
+    const root = quad.Elem "Window" {
+        quad.Elem "ImageButton" {
+            Size = UDim2.fromOffset(50, 50),
+            Activated = record("activated"),
+            MouseButton1Down = record("1 down"),
+            MouseButton1Up = record("1 up"),
+            MouseButton1Click = record("1 click"),
+            MouseButton2Down = record("2 down"),
+            MouseButton2Up = record("2 up"),
+            MouseButton2Click = record("2 click"),
+        },
+    }
+    fake.click(root, 10, 10)
+    assert(take() == "1 down 10 10\n1 up 10 10\n1 click\nactivated", "left")
+    fake.click(root, 10, 10, "right")
+    assert(take() == "2 down 10 10\n2 up 10 10\n2 click", "right")
+    fake.click(root, 10, 10, "left", 80, 10)
+    assert(take() == "1 down 10 10", "released outside: no up, no click")
+    print("PASS")
+end
+
+print()
+print("=== 4. 겹친 버튼은 맨 위 하나만, ZIndex가 위아래를 정한다 ===")
+do
+    const z = quad.Source(1)
+    const root = quad.Elem "Window" {
+        button("a", { Size = UDim2.fromOffset(50, 50), ZIndex = z }),
+        button("b", { Size = UDim2.fromOffset(50, 50) }),
+    }
+    fake.click(root, 10, 10)
+    assert(take() == "b click\nb activated", "the later sibling is on top")
+    z:Set(2)
+    fake.click(root, 10, 10)
+    assert(take() == "a click\na activated", "a higher ZIndex is on top")
+    print("PASS")
+end
+
+print()
+print("=== 5. 다른 버튼 위에서 떼면 어느 쪽도 Click 없음 ===")
+do
+    const root = quad.Elem "Window" {
+        button("a", { Size = UDim2.fromOffset(50, 50) }),
+        button("b", { Position = UDim2.fromOffset(60, 0), Size = UDim2.fromOffset(50, 50) }),
+    }
+    fake.click(root, 10, 10, "left", 70, 10)
+    assert(take() == "", "pressed on a, released on b")
+    print("PASS")
+end
+
+print()
+print("=== 6. ClipsDescendants로 가려진 곳은 눌리지 않는다 ===")
+do
+    const root = quad.Elem "Window" {
+        quad.Elem "Frame" {
+            Size = UDim2.fromOffset(100, 100),
+            ClipsDescendants = true,
+            button("half", { Position = UDim2.fromOffset(80, 0), Size = UDim2.fromOffset(40, 40) }),
+        },
+    }
+    fake.click(root, 90, 10)
+    assert(take() == "half click\nhalf activated", "the shown part")
+    fake.click(root, 110, 10)
+    assert(take() == "", "the clipped part")
+    print("PASS")
+end
+
+print()
+print("=== 7. 회전한 부모 안의 버튼은 보이는 자리에서 눌린다 ===")
+do
+    const root = quad.Elem "Window" {
+        quad.Elem "Frame" {
+            Size = UDim2.fromOffset(100, 100),
+            Rotation = 90,
+            button("turned", { Size = UDim2.fromOffset(50, 10) }),
+        },
+    }
+    -- (25, 5) turns 90 degrees clockwise around (50, 50) to (95, 25)
+    fake.click(root, 95, 25)
+    assert(take() == "turned click\nturned activated", "where it shows")
+    fake.click(root, 25, 5)
+    assert(take() == "", "where it was")
+    print("PASS")
+end
+
+print()
+print("=== 8. 안 그려진 것은 판정에서 빠진다 ===")
+do
+    const visible = quad.Source(false)
+    const root = quad.Elem "Window" {
+        button("hidden", { Size = UDim2.fromOffset(50, 50), Visible = visible }),
+    }
+    fake.click(root, 10, 10)
+    assert(take() == "", "invisible")
+    visible:Set(true)
+    fake.click(root, 10, 10)
+    assert(take() == "hidden click\nhidden activated", "visible again")
+    print("PASS")
+end
+
+print()
+print("=== ALL PASS ===")
