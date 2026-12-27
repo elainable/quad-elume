@@ -64,13 +64,18 @@ return function(placed: { Placed })
     const over: { Instance.Instance } = {}
     const isOver: { [Instance.Instance]: true } = {}
     local button: Instance.Instance? = nil
+    local blocked = false
     for i = #placed, 1, -1 do
         const p = placed[i]
         if hits(p, mx, my) then
             table.insert(over, p.inst)
             isOver[p.inst] = true
-            if button == nil and InstanceEvent.isButton(p.inst.ClassName) then
-                button = p.inst
+            if button == nil and not blocked then
+                if InstanceEvent.isButton(p.inst.ClassName) then
+                    button = p.inst
+                elseif p.inst.Active then
+                    blocked = true
+                end
             end
         end
     end
