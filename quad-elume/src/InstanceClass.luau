@@ -132,7 +132,24 @@ export type GuiObjectProps = {
     [number]: any,
 }
 
-export type TextLabelProps = GuiObjectProps & {
+export type TextLabelProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    Active: Field<boolean>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
@@ -145,7 +162,24 @@ export type TextLabelProps = GuiObjectProps & {
     [number]: any,
 }
 
-export type TextButtonProps = GuiObjectProps & {
+export type TextButtonProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    Active: Field<boolean>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
@@ -165,7 +199,24 @@ export type TextButtonProps = GuiObjectProps & {
     [number]: any,
 }
 
-export type ImageLabelProps = GuiObjectProps & {
+export type ImageLabelProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    Active: Field<boolean>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     Image: Field<string>,
     ImageColor3: Field<Color3>,
     ImageTransparency: Field<number>,
@@ -173,7 +224,24 @@ export type ImageLabelProps = GuiObjectProps & {
     [number]: any,
 }
 
-export type ImageButtonProps = GuiObjectProps & {
+export type ImageButtonProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    Active: Field<boolean>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     Image: Field<string>,
     ImageColor3: Field<Color3>,
     ImageTransparency: Field<number>,
