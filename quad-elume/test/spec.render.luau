@@ -1,11 +1,13 @@
 --[[
-	Render - `QuadElumeDraw(window)` walks the tree every frame and draws it with `@elume/gfx`:
+	Render - `QuadElumeDraw(window)` lays the tree out into a flat list (PipelineLayout) and draws that
+	list with `@elume/gfx` (PipelineRender):
 	Window background, ScreenGui Enabled, Roblox layout (Size, Position, AnchorPoint), Visible, ZIndex,
 	ClipsDescendants (intersected, since gfx.clip does not nest), Rotation (a gfx transform around the
 	node's center that turns its children too), UICorner, text and images.
 ]]
 
 const fake = require("./fake")
+const PipelineLayout = require("../src/PipelineLayout")
 const quad: any = fake.newQuad()
 const UDim2, Vector2, Color3 = quad.UDim2, quad.Vector2, quad.Color3
 
@@ -84,11 +86,11 @@ do
 end
 
 print()
-print("=== 5. ClipsDescendants - 겹치면 교집합, 끝나면 바깥 clip으로, Clip과 Clipped ===")
+print("=== 5. ClipsDescendants - 겹치면 교집합, 같은 clip은 한 번만, 끝나면 푼다 ===")
 do
     const leaf = frame(10)
     const middle = frame(50, { Position = UDim2.fromOffset(80, 0), ClipsDescendants = true, leaf })
-    const top = frame(100, { ClipsDescendants = true, middle })
+    const top = frame(100, { ClipsDescendants = true, middle, frame(5) })
     const drawn = fake.render(window(top), "rect", "clip")
     assert(
         drawn
@@ -99,39 +101,21 @@ do
                 "clip 80 0 20 50",
                 "rect 80 0 10 10 0 0",
                 "clip 0 0 100 100",
+                "rect 0 0 5 5 0 0",
                 "clip",
             }, "\n"),
         drawn
     )
-
-    const function clipOf(inst): string
-        const c = inst.Clip
-        return `{inst.Clipped} {c.Position.X} {c.Position.Y} {c.Size.X} {c.Size.Y}`
-    end
-    assert(not top.Clipped, "nothing clips the top")
-    assert(clipOf(middle) == "true 0 0 100 100", clipOf(middle))
-    assert(clipOf(leaf) == "true 80 0 20 50", clipOf(leaf))
     print("PASS")
 end
 
 print()
-print("=== 6. Rotation과 UICorner - 중심 기준 transform이 자식까지 감싼다 ===")
+print("=== 6. Rotation과 UICorner - 각자 조상부터 자기까지의 회전을 걸고 그린다 ===")
 do
     const root = window(frame(10, { Rotation = 180, UICorner = 4, frame(2) }))
     const drawn = fake.render(root, "push", "pop", "translate", "rotate", "rect")
-    assert(
-        drawn
-            == table.concat({
-                "push",
-                "translate 5 5",
-                `rotate {math.pi}`,
-                "translate -5 -5",
-                "rect 0 0 10 10 0 4",
-                "rect 0 0 2 2 0 0",
-                "pop",
-            }, "\n"),
-        drawn
-    )
+    const turn = `push\ntranslate 5 5\nrotate {math.pi}\ntranslate -5 -5`
+    assert(drawn == `{turn}\nrect 0 0 10 10 0 4\npop\n{turn}\nrect 0 0 2 2 0 0\npop`, drawn)
     assert(fake.render(window(frame(10)), "push") == "", "no transform without a Rotation")
     print("PASS")
 end
@@ -219,6 +203,25 @@ do
 
     image:Set("")
     assert(fake.render(root, "sprite") == "", "an empty Image draws nothing")
+    print("PASS")
+end
+
+print()
+print("=== 10. Layout만 - 그리는 순서의 납작한 리스트, clip과 회전은 자손이 같은 테이블을 쓴다 ===")
+do
+    const inner = frame(10)
+    const turned = frame(40, { Rotation = 90, ClipsDescendants = true, inner, frame(20) })
+    const root = window(
+        quad.Elem "ScreenGui" { Enabled = false, frame(1) },
+        quad.Elem "ScreenGui" { turned }
+    )
+    const placed = PipelineLayout(root, 800, 600)
+    assert(#placed == 3, `three drawn GuiObjects: {#placed}`)
+    assert(placed[1].inst == turned and placed[2].inst == inner, "draw order")
+    assert(placed[1].clip == nil and placed[2].clip == placed[3].clip, "siblings share their clip")
+    assert(#placed[1].rotations == 1 and placed[2].rotations == placed[1].rotations, "children share the turns")
+    assert(placed[1].rotations[1].cx == 20 and placed[1].rotations[1].angle == math.rad(90), "turn around the center")
+    assert(turned.AbsoluteSize == Vector2.new(40, 40), "AbsoluteSize is written for user code")
     print("PASS")
 end
 

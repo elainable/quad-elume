@@ -1,0 +1,124 @@
+const input = require("@elume/input")
+
+const Instance = require("./Instance")
+const InstanceEvent = require("./InstanceEvent")
+const PipelineLayout = require("./PipelineLayout")
+
+type Placed = PipelineLayout.Placed
+
+-- One mouse button and the events it fires on buttons
+type MouseButton = {
+    name: "left" | "right",
+    down: string,
+    up: string,
+    click: string,
+}
+
+const MOUSE_BUTTONS: { MouseButton } = {
+    { name = "left", down = "MouseButton1Down", up = "MouseButton1Up", click = "MouseButton1Click" },
+    { name = "right", down = "MouseButton2Down", up = "MouseButton2Up", click = "MouseButton2Click" },
+}
+
+-- Kept between frames: the button each mouse button went down on, what the mouse was over, where it was
+const pressing: { [string]: Instance.Instance? } = {}
+const hovered: { [Instance.Instance]: true } = setmetatable({}, { __mode = "k" }) :: any
+local lastX, lastY = 0, 0
+
+const function inside(mx: number, my: number, x: number, y: number, w: number, h: number): boolean
+    return mx >= x and mx < x + w and my >= y and my < y + h
+end
+
+-- The mouse in the entry's own unrotated space, undoing the outermost turn first
+const function unrotate(p: Placed, mx: number, my: number): (number, number)
+    for _, r in p.rotations do
+        const dx, dy = mx - r.cx, my - r.cy
+        const c, s = math.cos(-r.angle), math.sin(-r.angle)
+        mx, my = r.cx + dx * c - dy * s, r.cy + dx * s + dy * c
+    end
+    return mx, my
+end
+
+-- The box is checked unrotated, the clip on the screen
+const function hits(p: Placed, mx: number, my: number): boolean
+    const lx, ly = unrotate(p, mx, my)
+    const clip = p.clip
+    return inside(lx, ly, p.x, p.y, p.w, p.h) and (clip == nil or inside(mx, my, clip.x, clip.y, clip.w, clip.h))
+end
+
+const function fire(inst: Instance.Instance, event: string, ...: any)
+    -- only the Event handler sets these keys, and only to functions
+    const callback = (inst :: any)[event] :: ((...any) -> ())?
+    if callback and not inst._destroyed then
+        callback(...)
+    end
+end
+
+-- Fires this frame's mouse events on the laid out list
+return function(placed: { Placed })
+    const mx, my = input.mouse()
+    const moved = mx ~= lastX or my ~= lastY
+    lastX, lastY = mx, my
+
+    -- top first, so the first button found is the one on top
+    const over: { Instance.Instance } = {}
+    const isOver: { [Instance.Instance]: true } = {}
+    local button: Instance.Instance? = nil
+    for i = #placed, 1, -1 do
+        const p = placed[i]
+        if hits(p, mx, my) then
+            table.insert(over, p.inst)
+            isOver[p.inst] = true
+            if button == nil and InstanceEvent.isButton(p.inst.ClassName) then
+                button = p.inst
+            end
+        end
+    end
+
+    for inst in hovered do
+        if not isOver[inst] then
+            hovered[inst] = nil
+            fire(inst, "MouseLeave", mx, my)
+        end
+    end
+
+    for _, inst in over do
+        if not hovered[inst] then
+            hovered[inst] = true
+            fire(inst, "MouseEnter", mx, my)
+        elseif moved then
+            fire(inst, "MouseMoved", mx, my)
+        end
+    end
+
+    const _, wheel = input.wheel()
+    if wheel ~= 0 then
+        const event = if wheel > 0 then "MouseWheelForward" else "MouseWheelBackward"
+        for _, inst in over do
+            fire(inst, event, mx, my)
+        end
+    end
+
+    for _, mouse in MOUSE_BUTTONS do
+        if input.mouse_pressed(mouse.name) then
+            pressing[mouse.name] = button
+            if button then
+                fire(button, mouse.down, mx, my)
+            end
+        end
+
+        if input.mouse_released(mouse.name) then
+            if button then
+                fire(button, mouse.up, mx, my)
+
+                if button == pressing[mouse.name] then
+                    fire(button, mouse.click)
+                    if mouse.name == "left" then
+                        fire(button, "Activated")
+                    end
+                end
+            end
+
+            pressing[mouse.name] = nil
+        end
+    end
+end

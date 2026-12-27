@@ -17,12 +17,6 @@ export type ScreenGui = {
     Enabled: boolean,
 }
 
--- The screen area a GuiObject can show in, from its ClipsDescendants ancestors
-export type ClipRect = {
-    read Position: Vector2,
-    read Size: Vector2,
-}
-
 -- Event callbacks get the mouse position in screen pixels
 export type PointerEvent = ((x: number, y: number) -> ())?
 export type ClickEvent = (() -> ())?
@@ -48,11 +42,6 @@ export type GuiObject = {
 
     read AbsolutePosition: Vector2,
     read AbsoluteSize: Vector2,
-    read Clipped: boolean,
-    read Clip: ClipRect,
-    read Rotations: {
-        { cx: number, cy: number, angle: number }
-    },
 }
 
 export type Frame = GuiObject
@@ -294,12 +283,6 @@ const GuiObject: GuiObject = {
 
     AbsolutePosition = Vector2.zero,
     AbsoluteSize = Vector2.zero,
-    Clipped = false,
-    Clip = {
-        Position = Vector2.zero,
-        Size = Vector2.zero,
-    },
-    Rotations = {},
 }
 
 const Text: TextLabel = extend(GuiObject, {
