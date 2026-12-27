@@ -37,12 +37,12 @@ const function intersect(outer: Rect?, inner: Rect): Rect
     return { x = x, y = y, w = math.max(right - x, 0), h = math.max(bottom - y, 0) }
 end
 
-const function zIndexOf(inst: any): number
+const function zIndexOf(inst: Instance.Instance): number
     return inst.ZIndex or 1
 end
 
 -- Siblings draw from the lowest ZIndex up, in insertion order within one ZIndex
-const function byZIndex(children: { any }): { any }
+const function byZIndex(children: { Instance.Instance }): { Instance.Instance }
     local ordered = true
     for i = 2, #children do
         if zIndexOf(children[i]) < zIndexOf(children[i - 1]) then
@@ -71,7 +71,7 @@ const function byZIndex(children: { any }): { any }
     return sorted
 end
 
-local place: (inst: any, parent: Rect, clip: Rect?, rotations: { Rotation }, out: { Placed }) -> ()
+local place: (inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { Rotation }, out: { Placed }) -> ()
 
 const function placeChildren(inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { Rotation }, out: { Placed })
     for _, child in byZIndex(inst._children) do
@@ -81,7 +81,7 @@ end
 
 function place(inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { Rotation }, out: { Placed })
     if inst.ClassName == "ScreenGui" then
-        const screenGui: Instance.Instance<"ScreenGui"> = inst :: any
+        const screenGui: Instance.Instance<"ScreenGui"> = inst
         if screenGui.Enabled then
             placeChildren(inst, parent, clip, rotations, out)
         end
@@ -103,7 +103,7 @@ function place(inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { 
     const box: Rect = { x = x, y = y, w = w, h = h }
 
     -- the Roblox read-only properties, for user code
-    const target: any = inst
+    const target = inst
     target.AbsolutePosition = Vector2.new(x, y)
     target.AbsoluteSize = Vector2.new(w, h)
 

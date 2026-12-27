@@ -18,11 +18,10 @@ end)
 
 const card = Frame {
     AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.5),
+    Position = UDim2.fromScale(0.8, 0.5),
     Size = UDim2.fromOffset(240, 160),
     BackgroundColor3 = Color3.fromRGB(35, 35, 42),
     UICorner = 12,
-    Rotation = 45,
 
     TextLabel {
         Size = UDim2.new(1, 0, 0, 48),
@@ -48,7 +47,6 @@ const root = q.Elem "Window" {
 }
 
 const time = require("@elume/time")
-time.set_limit(60)
 while true do
     QuadElume.QuadElumeDraw(root)
     time.frame()

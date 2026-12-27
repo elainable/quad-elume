@@ -1,6 +1,7 @@
 const input = require("@elume/input")
 
 const Instance = require("./Instance")
+const InstanceBase = require("./InstanceBase")
 const InstanceEvent = require("./InstanceEvent")
 const PipelineLayout = require("./PipelineLayout")
 
@@ -45,9 +46,9 @@ const function hits(p: Placed, mx: number, my: number): boolean
     return inside(lx, ly, p.x, p.y, p.w, p.h) and (clip == nil or inside(mx, my, clip.x, clip.y, clip.w, clip.h))
 end
 
-const function fire(inst: Instance.Instance, event: string, ...: any)
+const function fire<T...>(inst: InstanceBase.InstanceBase, event: string, ...: T...)
     -- only the Event handler sets these keys, and only to functions
-    const callback = (inst :: any)[event] :: ((...any) -> ())?
+    const callback: ((T...) -> ())? = inst[event]
     if callback and not inst._destroyed then
         callback(...)
     end

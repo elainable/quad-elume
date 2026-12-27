@@ -25,6 +25,7 @@ export type GuiObject = {
     Name: string,
     Size: UDim2,
     Position: UDim2,
+    Active: boolean,
     AnchorPoint: Vector2,
     BackgroundColor3: Color3,
     BackgroundTransparency: number,
@@ -114,6 +115,7 @@ export type GuiObjectProps = {
     Name: Field<string>,
     Size: Field<UDim2>,
     Position: Field<UDim2>,
+    Active: Field<boolean>,
     AnchorPoint: Field<Vector2>,
     BackgroundColor3: Field<Color3>,
     BackgroundTransparency: Field<number>,
@@ -130,23 +132,7 @@ export type GuiObjectProps = {
     [number]: any,
 }
 
-export type TextLabelProps = {
-    Name: Field<string>,
-    Size: Field<UDim2>,
-    Position: Field<UDim2>,
-    AnchorPoint: Field<Vector2>,
-    BackgroundColor3: Field<Color3>,
-    BackgroundTransparency: Field<number>,
-    Visible: Field<boolean>,
-    ZIndex: Field<number>,
-    Rotation: Field<number>,
-    UICorner: Field<number>,
-    ClipsDescendants: Field<boolean>,
-    MouseEnter: PointerEvent,
-    MouseLeave: PointerEvent,
-    MouseMoved: PointerEvent,
-    MouseWheelForward: PointerEvent,
-    MouseWheelBackward: PointerEvent,
+export type TextLabelProps = GuiObjectProps & {
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
@@ -159,23 +145,7 @@ export type TextLabelProps = {
     [number]: any,
 }
 
-export type TextButtonProps = {
-    Name: Field<string>,
-    Size: Field<UDim2>,
-    Position: Field<UDim2>,
-    AnchorPoint: Field<Vector2>,
-    BackgroundColor3: Field<Color3>,
-    BackgroundTransparency: Field<number>,
-    Visible: Field<boolean>,
-    ZIndex: Field<number>,
-    Rotation: Field<number>,
-    UICorner: Field<number>,
-    ClipsDescendants: Field<boolean>,
-    MouseEnter: PointerEvent,
-    MouseLeave: PointerEvent,
-    MouseMoved: PointerEvent,
-    MouseWheelForward: PointerEvent,
-    MouseWheelBackward: PointerEvent,
+export type TextButtonProps = GuiObjectProps & {
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
@@ -195,23 +165,7 @@ export type TextButtonProps = {
     [number]: any,
 }
 
-export type ImageLabelProps = {
-    Name: Field<string>,
-    Size: Field<UDim2>,
-    Position: Field<UDim2>,
-    AnchorPoint: Field<Vector2>,
-    BackgroundColor3: Field<Color3>,
-    BackgroundTransparency: Field<number>,
-    Visible: Field<boolean>,
-    ZIndex: Field<number>,
-    Rotation: Field<number>,
-    UICorner: Field<number>,
-    ClipsDescendants: Field<boolean>,
-    MouseEnter: PointerEvent,
-    MouseLeave: PointerEvent,
-    MouseMoved: PointerEvent,
-    MouseWheelForward: PointerEvent,
-    MouseWheelBackward: PointerEvent,
+export type ImageLabelProps = GuiObjectProps & {
     Image: Field<string>,
     ImageColor3: Field<Color3>,
     ImageTransparency: Field<number>,
@@ -219,23 +173,7 @@ export type ImageLabelProps = {
     [number]: any,
 }
 
-export type ImageButtonProps = {
-    Name: Field<string>,
-    Size: Field<UDim2>,
-    Position: Field<UDim2>,
-    AnchorPoint: Field<Vector2>,
-    BackgroundColor3: Field<Color3>,
-    BackgroundTransparency: Field<number>,
-    Visible: Field<boolean>,
-    ZIndex: Field<number>,
-    Rotation: Field<number>,
-    UICorner: Field<number>,
-    ClipsDescendants: Field<boolean>,
-    MouseEnter: PointerEvent,
-    MouseLeave: PointerEvent,
-    MouseMoved: PointerEvent,
-    MouseWheelForward: PointerEvent,
-    MouseWheelBackward: PointerEvent,
+export type ImageButtonProps = GuiObjectProps & {
     Image: Field<string>,
     ImageColor3: Field<Color3>,
     ImageTransparency: Field<number>,
@@ -272,6 +210,7 @@ const GuiObject: GuiObject = {
     Name = "",
     Size = UDim2.fromOffset(100, 100),
     Position = UDim2.new(),
+    Active = false,
     AnchorPoint = Vector2.zero,
     BackgroundColor3 = Color3.fromRGB(163, 162, 165),
     BackgroundTransparency = 0,
@@ -310,9 +249,9 @@ const InstanceClass: InstanceClassMap = {
     ScreenGui = { Name = "", Enabled = true },
     Frame = GuiObject,
     TextLabel = Text,
-    TextButton = extend(Text, { Text = "Button" }),
+    TextButton = extend(Text, { Active = true, Text = "Button" }),
     ImageLabel = Image,
-    ImageButton = extend(Image, {}),
+    ImageButton = extend(Image, { Active = true }),
 }
 
 return table.freeze(InstanceClass)
