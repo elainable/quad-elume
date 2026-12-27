@@ -26,9 +26,12 @@ function InputPointer.processInput()
     local hit = nil
     for i = #InputPointer.buttons, 1, -1 do
         const b = InputPointer.buttons[i]
-        const p, s, clip = b.AbsolutePosition, b.AbsoluteSize, b._clip
+        const p, s, clip = b.AbsolutePosition, b.AbsoluteSize, b.Clip
         const lx, ly = unrotate(b, mx, my)
-        if inside(lx, ly, p.X, p.Y, s.X, s.Y) and (clip == nil or inside(mx, my, clip.x, clip.y, clip.w, clip.h)) then
+        if
+            inside(lx, ly, p.X, p.Y, s.X, s.Y)
+            and (not b.Clipped or inside(mx, my, clip.Position.X, clip.Position.Y, clip.Size.X, clip.Size.Y))
+        then
             hit = b
             break
         end

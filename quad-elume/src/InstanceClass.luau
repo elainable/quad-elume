@@ -17,6 +17,12 @@ export type ScreenGui = {
     Enabled: boolean,
 }
 
+-- The screen area a GuiObject can show in, from its ClipsDescendants ancestors
+export type ClipRect = {
+    read Position: Vector2,
+    read Size: Vector2,
+}
+
 export type GuiObject = {
     Name: string,
     Size: UDim2,
@@ -28,15 +34,12 @@ export type GuiObject = {
     ZIndex: number,
     Rotation: number,
     UICorner: number,
+    ClipsDescendants: boolean,
 
     read AbsolutePosition: Vector2,
     read AbsoluteSize: Vector2,
-    read Cliped: boolean,
-    read ClipsDescendants: boolean,
-    read Clip: {
-        Position: Vector2,
-        Size: Vector2,
-    },
+    read Clipped: boolean,
+    read Clip: ClipRect,
     read Rotations: {
         { cx: number, cy: number, angle: number }
     },
@@ -230,14 +233,14 @@ const GuiObject: GuiObject = {
     ZIndex = 1,
     Rotation = 0,
     UICorner = 0,
+    ClipsDescendants = false,
 
     AbsolutePosition = Vector2.zero,
     AbsoluteSize = Vector2.zero,
-    Cliped = false,
-    ClipsDescendants = false,
+    Clipped = false,
     Clip = {
-        Size = Vector2.zero,
         Position = Vector2.zero,
+        Size = Vector2.zero,
     },
     Rotations = {},
 }

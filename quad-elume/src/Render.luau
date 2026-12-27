@@ -5,35 +5,42 @@ const UDim2 = require("./UDim2")
 const Vector2 = require("./Vector2")
 
 const Instance = require("./Instance")
+const InstanceClass = require("./InstanceClass")
 
 const InputPointer = require("./InputPointer")
 const RenderText = require("./RenderText")
 const RenderImage = require("./RenderImage")
 
-type Rect = { x: number, y: number, w: number, h: number }
+type ClipRect = InstanceClass.ClipRect
 
 -- gfx.clip does not nest, so the clip of the nearest ClipsDescendants ancestor is kept here
-local clip: any = nil
+local clip: ClipRect? = nil
 local rotations: { { cx: number, cy: number, angle: number } } = {}
 
-const function setClip(rect: Rect?)
+const function setClip(rect: ClipRect?)
     if rect then
-        gfx.clip(rect.x, rect.y, rect.w, rect.h)
+        gfx.clip(rect.Position.X, rect.Position.Y, rect.Size.X, rect.Size.Y)
     else
         gfx.clip()
     end
 end
 
-const function intersect(outer: Rect?, inner: Rect): Rect
+const function intersect(outer: ClipRect?, inner: ClipRect): ClipRect
     if outer == nil then
         return inner
     end
 
-    const x = math.max(outer.x, inner.x)
-    const y = math.max(outer.y, inner.y)
-    const right = math.min(outer.x + outer.w, inner.x + inner.w)
-    const bottom = math.min(outer.y + outer.h, inner.y + inner.h)
-    return { x = x, y = y, w = math.max(right - x, 0), h = math.max(bottom - y, 0) }
+    const topLeft = Vector2.new(
+        math.max(outer.Position.X, inner.Position.X),
+        math.max(outer.Position.Y, inner.Position.Y)
+    )
+    const right = math.min(outer.Position.X + outer.Size.X, inner.Position.X + inner.Size.X)
+    const bottom = math.min(outer.Position.Y + outer.Size.Y, inner.Position.Y + inner.Size.Y)
+
+    return {
+        Position = topLeft,
+        Size = Vector2.new(math.max(right - topLeft.X, 0), math.max(bottom - topLeft.Y, 0)),
+    }
 end
 
 const function zIndexOf(inst: any): number
@@ -105,6 +112,10 @@ function drawInst(inst: Instance.Instance, parentX: number, parentY: number, par
     const tar: any = inst
     tar.AbsolutePosition = Vector2.new(x, y)
     tar.AbsoluteSize = Vector2.new(w, h)
+    tar.Clipped = clip ~= nil
+    if clip then
+        tar.Clip = clip
+    end
 
     const cx, cy = x + w / 2, y + h / 2
     const rotation = math.rad(inst.Rotation)
@@ -133,15 +144,13 @@ function drawInst(inst: Instance.Instance, parentX: number, parentY: number, par
     end
 
     if inst.ClassName == "TextButton" or inst.ClassName == "ImageButton" then
-        tar.Clip = clip
         tar.Rotations = table.clone(rotations)
         table.insert(InputPointer.buttons, inst)
     end
 
     if inst.ClipsDescendants then
         const outer = clip
-        -- FIXME
-        clip = intersect(outer, { x = x, y = y, w = w, h = h })
+        clip = intersect(outer, { Position = tar.AbsolutePosition, Size = tar.AbsoluteSize })
         setClip(clip)
         drawChildren(inst, x, y, w, h)
         clip = outer
@@ -156,7 +165,7 @@ function drawInst(inst: Instance.Instance, parentX: number, parentY: number, par
     end
 end
 
-return function(root: Instance.Instance<"ScreenGui">)
+return function(root: Instance.Instance<"Window">)
     if root.ClassName ~= "Window" then
         error(`quad-elume: QuadElumeDraw needs a Window (got '{root.ClassName}')`, 2)
     end

@@ -101,16 +101,17 @@ z:Set(1)
 assert(draw(zRoot) == "rect 0 0 1 1 0 0\nrect 0 0 2 2 0 0\nrect 0 0 3 3 0 0", table.concat(calls, "\n"))
 
 -- ClipsDescendants nests by intersecting, then restores the outer clip
-const clipRoot = quad.Elem "Window" {
-    frame(100, {
-        ClipsDescendants = true,
-        frame(50, {
-            Position = quad.UDim2.fromOffset(80, 0),
-            ClipsDescendants = true,
-            frame(10),
-        }),
-    }),
-}
+const clipLeaf = frame(10)
+const clipMiddle = frame(50, {
+    Position = quad.UDim2.fromOffset(80, 0),
+    ClipsDescendants = true,
+    clipLeaf,
+})
+const clipTop = frame(100, {
+    ClipsDescendants = true,
+    clipMiddle,
+})
+const clipRoot = quad.Elem "Window" { clipTop }
 assert(
     draw(clipRoot)
         == table.concat({
@@ -124,6 +125,14 @@ assert(
         }, "\n"),
     table.concat(calls, "\n")
 )
+
+-- Clip is the area a GuiObject shows in, set from its ClipsDescendants ancestors
+const function clipOf(inst): string
+    return `{inst.Clipped} {inst.Clip.Position.X} {inst.Clip.Position.Y} {inst.Clip.Size.X} {inst.Clip.Size.Y}`
+end
+assert(not clipTop.Clipped)
+assert(clipOf(clipMiddle) == "true 0 0 100 100", clipOf(clipMiddle))
+assert(clipOf(clipLeaf) == "true 80 0 20 50", clipOf(clipLeaf))
 
 -- TextWrapped breaks at spaces, TextScaled picks the largest size that fits
 const text = quad.Source("aa bb cc")
@@ -192,3 +201,29 @@ click(110, 10)
 assert(activated == 1, `activated {activated}`)
 click(90, 50)
 assert(activated == 1, `activated {activated}`)
+
+-- a button inside a node turned 90 degrees is hit where it shows, not where it was
+local turned = 0
+const turnedRoot = quad.Elem "Window" {
+    frame(100, {
+        Rotation = 90,
+        quad.Elem "ImageButton" {
+            Size = quad.UDim2.fromOffset(50, 10),
+            Activated = function()
+                turned += 1
+            end,
+        },
+    }),
+}
+const function clickTurned(x: number, y: number)
+    mouseX, mouseY = x, y
+    pressed, released = true, false
+    draw(turnedRoot)
+    pressed, released = false, true
+    draw(turnedRoot)
+    released = false
+end
+clickTurned(95, 25)
+assert(turned == 1, `turned {turned}`)
+clickTurned(25, 5)
+assert(turned == 1, `turned {turned}`)
