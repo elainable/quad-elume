@@ -16,6 +16,7 @@ type ClipRect = InstanceClass.ClipRect
 -- gfx.clip does not nest, so the clip of the nearest ClipsDescendants ancestor is kept here
 local clip: ClipRect? = nil
 local rotations: { { cx: number, cy: number, angle: number } } = {}
+const NO_ROTATIONS = table.freeze({})
 
 const function setClip(rect: ClipRect?)
     if rect then
@@ -143,10 +144,8 @@ function drawInst(inst: Instance.Instance, parentX: number, parentY: number, par
         RenderImage(inst :: any, x, y, w, h, 0, radius)
     end
 
-    if inst.ClassName == "TextButton" or inst.ClassName == "ImageButton" then
-        tar.Rotations = table.clone(rotations)
-        table.insert(InputPointer.buttons, inst)
-    end
+    tar.Rotations = if #rotations == 0 then NO_ROTATIONS else table.clone(rotations)
+    table.insert(InputPointer.objects, inst)
 
     if inst.ClipsDescendants then
         const outer = clip

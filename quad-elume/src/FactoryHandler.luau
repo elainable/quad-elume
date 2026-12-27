@@ -1,5 +1,6 @@
 const QuadTypes = require("../luau_packages/quad_types")
 const InstanceClass = require("./InstanceClass")
+const InstanceEvent = require("./InstanceEvent")
 
 return function(quad: QuadTypes.Quad)
     quad.Dispatch.addHandler({
@@ -45,7 +46,7 @@ return function(quad: QuadTypes.Quad)
         keyType = "string",
         priority = quad.Dispatch.HANDLER_PRIORITY_NORMAL + 1,
         isHandlable = function(node: any, key: any, value: any): boolean
-            return key == "Activated" and type(value) == "function"
+            return type(key) == "string" and type(value) == "function" and InstanceEvent.has(node.ClassName, key)
         end,
         process = function(inst, key, value, index)
             inst[key] = value

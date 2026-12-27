@@ -59,6 +59,10 @@ end
 input.mouse_released = function()
     return released
 end
+local wheel = 0
+input.wheel = function()
+    return 0, wheel
+end
 
 const function draw(root)
     table.clear(calls)

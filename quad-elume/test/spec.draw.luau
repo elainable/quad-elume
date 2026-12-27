@@ -1,5 +1,6 @@
 const gfx: any = require("@elume/gfx")
 const window: any = require("@elume/window")
+const input: any = require("@elume/input")
 const Quad = require("../luau_packages/quad_base")
 const QuadElume = require("../src")
 const quad: any = Quad.NewModule():UseProvider(QuadElume.QuadElume)
@@ -13,6 +14,12 @@ gfx.color = function(r, g, b, a)
 end
 gfx.rect = function(x, y, w, h)
     table.insert(calls, `rect {x} {y} {w} {h}`)
+end
+input.mouse = function()
+    return -1, -1
+end
+input.wheel = function()
+    return 0, 0
 end
 window.size = function()
     return 800, 600

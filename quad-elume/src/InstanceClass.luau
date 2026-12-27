@@ -23,6 +23,10 @@ export type ClipRect = {
     read Size: Vector2,
 }
 
+-- Event callbacks get the mouse position in screen pixels
+export type PointerEvent = ((x: number, y: number) -> ())?
+export type ClickEvent = (() -> ())?
+
 export type GuiObject = {
     Name: string,
     Size: UDim2,
@@ -35,6 +39,12 @@ export type GuiObject = {
     Rotation: number,
     UICorner: number,
     ClipsDescendants: boolean,
+
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
 
     read AbsolutePosition: Vector2,
     read AbsoluteSize: Vector2,
@@ -62,7 +72,17 @@ export type TextLabel = GuiObject & {
     Font: string,
 }
 
-export type TextButton = TextLabel & { Activated: (() -> ())? }
+export type GuiButton = {
+    Activated: ClickEvent,
+    MouseButton1Click: ClickEvent,
+    MouseButton1Down: PointerEvent,
+    MouseButton1Up: PointerEvent,
+    MouseButton2Click: ClickEvent,
+    MouseButton2Down: PointerEvent,
+    MouseButton2Up: PointerEvent,
+}
+
+export type TextButton = TextLabel & GuiButton
 
 export type ScaleType = "Stretch" | "Fit" | "Crop"
 
@@ -73,7 +93,7 @@ export type ImageLabel = GuiObject & {
     ScaleType: ScaleType,
 }
 
-export type ImageButton = ImageLabel & { Activated: (() -> ())? }
+export type ImageButton = ImageLabel & GuiButton
 
 export type InstanceClassMap = {
     Window: Window,
@@ -113,6 +133,11 @@ export type GuiObjectProps = {
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     [number]: any,
 }
 
@@ -128,6 +153,11 @@ export type TextLabelProps = {
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
@@ -152,6 +182,11 @@ export type TextButtonProps = {
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     Text: Field<string>,
     TextColor3: Field<Color3>,
     TextSize: Field<number>,
@@ -161,7 +196,13 @@ export type TextButtonProps = {
     TextWrapped: Field<boolean>,
     TextScaled: Field<boolean>,
     Font: Field<string>,
-    Activated: (() -> ())?,
+    Activated: ClickEvent,
+    MouseButton1Click: ClickEvent,
+    MouseButton1Down: PointerEvent,
+    MouseButton1Up: PointerEvent,
+    MouseButton2Click: ClickEvent,
+    MouseButton2Down: PointerEvent,
+    MouseButton2Up: PointerEvent,
     [number]: any,
 }
 
@@ -177,6 +218,11 @@ export type ImageLabelProps = {
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     Image: Field<string>,
     ImageColor3: Field<Color3>,
     ImageTransparency: Field<number>,
@@ -196,11 +242,22 @@ export type ImageButtonProps = {
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
     Image: Field<string>,
     ImageColor3: Field<Color3>,
     ImageTransparency: Field<number>,
     ScaleType: Field<ScaleType>,
-    Activated: (() -> ())?,
+    Activated: ClickEvent,
+    MouseButton1Click: ClickEvent,
+    MouseButton1Down: PointerEvent,
+    MouseButton1Up: PointerEvent,
+    MouseButton2Click: ClickEvent,
+    MouseButton2Down: PointerEvent,
+    MouseButton2Up: PointerEvent,
     [number]: any,
 }
 
