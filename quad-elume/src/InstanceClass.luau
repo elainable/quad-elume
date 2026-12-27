@@ -36,7 +36,10 @@ export type GuiObject = {
     read Clip: {
         Position: Vector2,
         Size: Vector2,
-    }
+    },
+    read Rotations: {
+        { cx: number, cy: number, angle: number }
+    },
 }
 
 export type Frame = GuiObject
@@ -235,7 +238,8 @@ const GuiObject: GuiObject = {
     Clip = {
         Size = Vector2.zero,
         Position = Vector2.zero,
-    }
+    },
+    Rotations = {},
 }
 
 const Text: TextLabel = extend(GuiObject, {

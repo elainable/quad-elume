@@ -1,5 +1,6 @@
 const QuadTypes = require("../luau_packages/quad_types")
 const Instance = require("./Instance")
+const InstanceBase = require("./InstanceBase")
 
 -- Takes elements out of the tree; newElements, when given, go where the first removed one was
 const function extract(parent: Instance.Instance, offset: number, elements: { any }, newElements: { any }?)
@@ -36,7 +37,7 @@ const function destroy(inst: Instance.Instance)
 
     for _, connection in table.clone(inst._destroying) do
         if connection.Connected then
-            connection.Connected = false
+            (connection :: any).Connected = false
             connection._fn()
         end
     end
@@ -129,11 +130,11 @@ return function(quad: QuadTypes.Quad)
         destroy(inst)
     end
 
-    function quad.Backend.onDestroying(inst: Instance.Instance, fn: () -> ()): Instance.DestroyingConnection
-        const connection: Instance.DestroyingConnection = {
+    function quad.Backend.onDestroying(inst: InstanceBase.InstanceBase, fn: () -> ()): InstanceBase.DestroyingConnection
+        const connection: InstanceBase.DestroyingConnection = {
             Connected = true,
-            Disconnect = function(self: Instance.DestroyingConnection)
-                self.Connected = false
+            Disconnect = function(self: InstanceBase.DestroyingConnection)
+                (self :: any).Connected = false
             end,
             _fn = fn,
         }

@@ -13,7 +13,8 @@ const RenderImage = require("./RenderImage")
 type Rect = { x: number, y: number, w: number, h: number }
 
 -- gfx.clip does not nest, so the clip of the nearest ClipsDescendants ancestor is kept here
-local clip: Rect? = nil
+local clip: any = nil
+local rotations: { { cx: number, cy: number, angle: number } } = {}
 
 const function setClip(rect: Rect?)
     if rect then
@@ -113,6 +114,8 @@ function drawInst(inst: Instance.Instance, parentX: number, parentY: number, par
         gfx.translate(cx, cy)
         gfx.rotate(rotation)
         gfx.translate(-cx, -cy)
+
+        table.insert(rotations, { cx = cx, cy = cy, angle = rotation })
     end
 
     const transparency = inst.BackgroundTransparency
@@ -130,12 +133,14 @@ function drawInst(inst: Instance.Instance, parentX: number, parentY: number, par
     end
 
     if inst.ClassName == "TextButton" or inst.ClassName == "ImageButton" then
-        tar._clip = clip
+        tar.Clip = clip
+        tar.Rotations = table.clone(rotations)
         table.insert(InputPointer.buttons, inst)
     end
 
     if inst.ClipsDescendants then
         const outer = clip
+        -- FIXME
         clip = intersect(outer, { x = x, y = y, w = w, h = h })
         setClip(clip)
         drawChildren(inst, x, y, w, h)
@@ -147,6 +152,7 @@ function drawInst(inst: Instance.Instance, parentX: number, parentY: number, par
 
     if rotated then
         gfx.pop()
+        table.remove(rotations)
     end
 end
 

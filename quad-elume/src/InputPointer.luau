@@ -12,13 +12,23 @@ const function inside(mx: number, my: number, x: number, y: number, w: number, h
     return mx >= x and mx < x + w and my >= y and my < y + h
 end
 
+const function unrotate(b: Instance.Instance<"TextButton">, mx: number, my: number): (number, number)
+    for _, r in b.Rotations do
+        const dx, dy = mx - r.cx, my - r.cy
+        const c, s = math.cos(-r.angle), math.sin(-r.angle)
+        mx, my = r.cx + dx * c - dy * s, r.cy + dx * s + dy * c
+    end
+    return mx, my
+end
+
 function InputPointer.processInput()
     const mx, my = input.mouse()
     local hit = nil
     for i = #InputPointer.buttons, 1, -1 do
         const b = InputPointer.buttons[i]
         const p, s, clip = b.AbsolutePosition, b.AbsoluteSize, b._clip
-        if inside(mx, my, p.X, p.Y, s.X, s.Y) and (clip == nil or inside(mx, my, clip.x, clip.y, clip.w, clip.h)) then
+        const lx, ly = unrotate(b, mx, my)
+        if inside(lx, ly, p.X, p.Y, s.X, s.Y) and (clip == nil or inside(mx, my, clip.x, clip.y, clip.w, clip.h)) then
             hit = b
             break
         end
