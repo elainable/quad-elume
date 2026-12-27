@@ -16,7 +16,42 @@ const function setClip(rect: Rect?)
     end
 end
 
+-- A ScrollingFrame's bar, drawn over its children
+const function drawBar(p: Placed)
+    const scrolling: Instance.Instance<"ScrollingFrame"> = p.inst
+    if scrolling.ScrollBarImageTransparency < 1 then
+        const color = scrolling.ScrollBarImageColor3
+        gfx.color(color.R, color.G, color.B, 1 - scrolling.ScrollBarImageTransparency)
+        gfx.rect(p.x, p.y, p.w, p.h, 0, 0)
+    end
+end
+
+-- A UIStroke outlines the box from outside, its corners following UICorner
+const function drawStroke(p: Placed, stroke: Instance.Instance<"UIStroke">, radius: number)
+    const thickness = stroke.Thickness
+    if not stroke.Enabled or thickness <= 0 or stroke.Transparency >= 1 then
+        return
+    end
+
+    const color = stroke.Color
+    gfx.color(color.R, color.G, color.B, 1 - stroke.Transparency)
+    gfx.rect(
+        p.x - thickness,
+        p.y - thickness,
+        p.w + thickness * 2,
+        p.h + thickness * 2,
+        0,
+        if radius > 0 then radius + thickness else 0,
+        thickness
+    )
+end
+
 const function drawPlaced(p: Placed)
+    if p.bar then
+        drawBar(p)
+        return
+    end
+
     const inst = p.inst
     const radius = inst.UICorner
 
@@ -24,6 +59,10 @@ const function drawPlaced(p: Placed)
         const color = inst.BackgroundColor3
         gfx.color(color.R, color.G, color.B, 1 - inst.BackgroundTransparency)
         gfx.rect(p.x, p.y, p.w, p.h, 0, radius)
+    end
+
+    if p.stroke then
+        drawStroke(p, p.stroke, radius)
     end
 
     if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then

@@ -184,4 +184,33 @@ do
 end
 
 print()
+print("=== 9. ScrollingFrame 휠 - 가장 안쪽의 움직일 수 있는 것이, 끝에서 멈춘다, 바는 맞지 않는다 ===")
+do
+    const Vector2 = quad.Vector2
+    const inner = quad.Elem "ScrollingFrame" { Size = UDim2.fromOffset(50, 50), CanvasSize = UDim2.new() }
+    const outer = quad.Elem "ScrollingFrame" {
+        Size = UDim2.fromOffset(100, 100),
+        CanvasSize = UDim2.fromOffset(0, 200),
+        MouseMoved = record("moved"),
+        inner,
+    }
+    const root = quad.Elem "Window" { outer }
+
+    fake.mouse.wheel = -1
+    fake.frame(root, 10, 10)
+    assert(outer.CanvasPosition == Vector2.new(0, 40), `down one line: {outer.CanvasPosition}`)
+    fake.mouse.wheel = -2
+    fake.frame(root, 10, 10)
+    assert(outer.CanvasPosition == Vector2.new(0, 100), "stops at the end")
+    fake.mouse.wheel = 1
+    fake.frame(root, 95, 10)
+    assert(outer.CanvasPosition == Vector2.new(0, 60), "up one line")
+    assert(inner.CanvasPosition == Vector2.zero, "the inner one has nothing to scroll")
+
+    fake.frame(root, 96, 11)
+    assert(take() == "moved 95 10\nmoved 96 11", "the bar is not a second hit")
+    print("PASS")
+end
+
+print()
 print("=== ALL PASS ===")

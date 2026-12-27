@@ -3,7 +3,8 @@
 	list with `@elume/gfx` (PipelineRender):
 	Window background, ScreenGui Enabled, Roblox layout (Size, Position, AnchorPoint), Visible, ZIndex,
 	ClipsDescendants (intersected, since gfx.clip does not nest), Rotation (a gfx transform around the
-	node's center that turns its children too), UICorner, text and images.
+	node's center that turns its children too), UICorner, text and images, the UIPadding, UIListLayout and
+	UIStroke modifiers, and ScrollingFrame.
 ]]
 
 const fake = require("./fake")
@@ -222,6 +223,87 @@ do
     assert(#placed[1].rotations == 1 and placed[2].rotations == placed[1].rotations, "children share the turns")
     assert(placed[1].rotations[1].cx == 20 and placed[1].rotations[1].angle == math.rad(90), "turn around the center")
     assert(turned.AbsoluteSize == Vector2.new(40, 40), "AbsoluteSize is written for user code")
+    print("PASS")
+end
+
+print()
+print("=== 11. UIPadding과 UIListLayout - 안쪽 여백, LayoutOrder 순서, Position 무시, 숨은 것은 자리 없음 ===")
+do
+    const UDim = quad.UDim
+    const a = frame(20, { LayoutOrder = 2, Position = UDim2.fromOffset(500, 500) })
+    const b = frame(40, { LayoutOrder = 1 })
+    const parent = quad.Elem "Frame" {
+        Size = UDim2.fromOffset(100, 200),
+        quad.Elem "UIPadding" {
+            PaddingTop = UDim.new(0, 10),
+            PaddingBottom = UDim.new(0, 10),
+            PaddingLeft = UDim.new(0, 10),
+            PaddingRight = UDim.new(0, 10),
+        },
+        quad.Elem "UIListLayout" { Padding = UDim.new(0, 5), HorizontalAlignment = "Center" },
+        a,
+        b,
+        frame(10, { Visible = false }),
+    }
+    const drawn = fake.render(window(parent), "rect")
+    assert(drawn == "rect 0 0 100 200 0 0\nrect 40 55 20 20 0 0\nrect 30 10 40 40 0 0", drawn)
+    assert(a.AbsolutePosition == Vector2.new(40, 55), "AbsolutePosition follows the list")
+
+    const sideways = quad.Elem "Frame" {
+        Size = UDim2.fromOffset(200, 100),
+        quad.Elem "UIListLayout" {
+            FillDirection = "Horizontal",
+            Padding = UDim.new(0.1, 0),
+            HorizontalAlignment = "Right",
+            VerticalAlignment = "Bottom",
+        },
+        frame(30),
+        frame(50),
+    }
+    const across = fake.render(window(sideways), "rect")
+    assert(across == "rect 0 0 200 100 0 0\nrect 100 70 30 30 0 0\nrect 150 50 50 50 0 0", across)
+    print("PASS")
+end
+
+print()
+print("=== 12. UIStroke - 바깥쪽 테두리, UICorner를 따라 둥글게, Enabled ===")
+do
+    const enabled = quad.Source(true)
+    const root = window(frame(10, {
+        Position = UDim2.fromOffset(10, 10),
+        UICorner = 4,
+        quad.Elem "UIStroke" { Color = Color3.new(1, 0, 0), Thickness = 2, Transparency = 0.5, Enabled = enabled },
+    }))
+    const drawn = fake.render(root, "color", "rect")
+    assert(drawn == "color 0.6392156862745098 0.6352941176470588 0.6470588235294118 1\nrect 10 10 10 10 0 4\ncolor 1 0 0 0.5\nrect 8 8 14 14 0 6 2", drawn)
+
+    const square = window(frame(10, { quad.Elem "UIStroke" {} }))
+    assert(fake.render(square, "rect") == "rect 0 0 10 10 0 0\nrect -1 -1 12 12 0 0 1", fake.only("rect"))
+
+    enabled:Set(false)
+    assert(fake.render(root, "rect") == "rect 10 10 10 10 0 4", "a disabled UIStroke draws nothing")
+    print("PASS")
+end
+
+print()
+print("=== 13. ScrollingFrame - 캔버스만큼 자식을 밀고, 항상 자르고, 바는 자식 위에 ===")
+do
+    const position = quad.Source(Vector2.new(0, 150))
+    const scrolling = quad.Elem "ScrollingFrame" {
+        Size = UDim2.fromOffset(100, 100),
+        CanvasSize = UDim2.fromOffset(0, 400),
+        CanvasPosition = position,
+        ScrollBarThickness = 10,
+        frame(50),
+    }
+    const root = window(scrolling)
+    const drawn = fake.render(root, "rect", "clip")
+    assert(drawn == "rect 0 0 100 100 0 0\nclip 0 0 100 100\nrect 0 -150 50 50 0 0\nrect 90 37.5 10 25 0 0\nclip", drawn)
+    assert(scrolling.AbsoluteCanvasSize == Vector2.new(100, 400), "the canvas is at least as wide as the frame")
+    assert(scrolling.AbsoluteWindowSize == Vector2.new(100, 100), "AbsoluteWindowSize")
+
+    position:Set(Vector2.new(0, 1000))
+    assert(fake.render(root, "rect") == "rect 0 0 100 100 0 0\nrect 0 -300 50 50 0 0\nrect 90 75 10 25 0 0", fake.only("rect"))
     print("PASS")
 end
 

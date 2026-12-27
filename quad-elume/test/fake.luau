@@ -5,7 +5,7 @@
 	their functions with fakes that record what quad-elume asks the engine to do. One spec runs in one
 	process, so the stubs are shared by everything the spec requires.
 
-	- gfx: every call is recorded as one line in `fake.calls` (`rect x y w h rotation radius`, ...).
+	- gfx: every call is recorded as one line in `fake.calls` (`rect x y w h rotation radius [stroke]`, ...).
 	  `measure` is 10 pixels per letter and as tall as the size; images are 100x50.
 	- window: 800x600.
 	- input: the mouse is read from `fake.mouse`; `fake.frame` clears presses and the wheel after a frame.
@@ -43,8 +43,8 @@ end
 gfx.color = function(r: number, g: number, b: number, a: number?)
     record(`color {r} {g} {b} {a}`)
 end
-gfx.rect = function(x: number, y: number, w: number, h: number, rotation: number?, radius: number?)
-    record(`rect {x} {y} {w} {h} {rotation} {radius}`)
+gfx.rect = function(x: number, y: number, w: number, h: number, rotation: number?, radius: number?, stroke: number?)
+    record(`rect {x} {y} {w} {h} {rotation} {radius}` .. if stroke then ` {stroke}` else "")
 end
 gfx.clip = function(x: number?, y: number?, w: number?, h: number?)
     record(if x then `clip {x} {y} {w} {h}` else "clip")

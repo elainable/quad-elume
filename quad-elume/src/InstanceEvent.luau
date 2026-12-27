@@ -23,6 +23,7 @@ const GuiObjectClasses: { [string]: boolean } = {
     TextButton = true,
     ImageLabel = true,
     ImageButton = true,
+    ScrollingFrame = true,
 }
 
 const InstanceEvent = {}

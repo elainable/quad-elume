@@ -1,5 +1,7 @@
 const input = require("@elume/input")
 
+const Vector2 = require("./Vector2")
+
 const Instance = require("./Instance")
 const InstanceBase = require("./InstanceBase")
 const InstanceEvent = require("./InstanceEvent")
@@ -19,6 +21,9 @@ const MOUSE_BUTTONS: { MouseButton } = {
     { name = "left", down = "MouseButton1Down", up = "MouseButton1Up", click = "MouseButton1Click" },
     { name = "right", down = "MouseButton2Down", up = "MouseButton2Up", click = "MouseButton2Click" },
 }
+
+-- Pixels one wheel line scrolls a ScrollingFrame
+const SCROLL_STEP = 40
 
 -- Kept between frames: the button each mouse button went down on, what the mouse was over, where it was
 const pressing: { [string]: Instance.Instance? } = {}
@@ -54,6 +59,22 @@ const function fire<T...>(inst: InstanceBase.InstanceBase, event: string, ...: T
     end
 end
 
+-- The innermost ScrollingFrame under the mouse that can move scrolls; forward is up
+const function scroll(over: { Instance.Instance }, wheel: number)
+    for _, inst in over do
+        if inst.ClassName == "ScrollingFrame" then
+            const scrolling: Instance.Instance<"ScrollingFrame"> = inst
+            const room = scrolling.AbsoluteCanvasSize.Y - scrolling.AbsoluteWindowSize.Y
+            if scrolling.ScrollingEnabled and room > 0 then
+                const position = scrolling.CanvasPosition
+                const y = math.clamp(position.Y, 0, room)
+                scrolling.CanvasPosition = Vector2.new(position.X, math.clamp(y - wheel * SCROLL_STEP, 0, room))
+                return
+            end
+        end
+    end
+end
+
 -- Fires this frame's mouse events on the laid out list
 return function(placed: { Placed })
     const mx, my = input.mouse()
@@ -67,7 +88,7 @@ return function(placed: { Placed })
     local blocked = false
     for i = #placed, 1, -1 do
         const p = placed[i]
-        if hits(p, mx, my) then
+        if not p.bar and hits(p, mx, my) then
             table.insert(over, p.inst)
             isOver[p.inst] = true
             if button == nil and not blocked then
@@ -102,6 +123,7 @@ return function(placed: { Placed })
         for _, inst in over do
             fire(inst, event, mx, my)
         end
+        scroll(over, wheel)
     end
 
     for _, mouse in MOUSE_BUTTONS do

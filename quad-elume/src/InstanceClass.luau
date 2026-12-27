@@ -1,8 +1,10 @@
 const QuadTypes = require("../luau_packages/quad_types")
+const UDim = require("./UDim")
 const UDim2 = require("./UDim2")
 const Vector2 = require("./Vector2")
 const Color3 = require("./Color3")
 
+type UDim = UDim.UDim
 type UDim2 = UDim2.UDim2
 type Vector2 = Vector2.Vector2
 type Color3 = Color3.Color3
@@ -31,6 +33,7 @@ export type GuiObject = {
     BackgroundTransparency: number,
     Visible: boolean,
     ZIndex: number,
+    LayoutOrder: number,
     Rotation: number,
     UICorner: number,
     ClipsDescendants: boolean,
@@ -85,6 +88,48 @@ export type ImageLabel = GuiObject & {
 
 export type ImageButton = ImageLabel & GuiButton
 
+export type ScrollingFrame = GuiObject & {
+    CanvasSize: UDim2,
+    CanvasPosition: Vector2,
+    ScrollingEnabled: boolean,
+    ScrollBarThickness: number,
+    ScrollBarImageColor3: Color3,
+    ScrollBarImageTransparency: number,
+
+    read AbsoluteCanvasSize: Vector2,
+    read AbsoluteWindowSize: Vector2,
+}
+
+-- Modifiers: children that change their parent instead of drawing
+
+export type UIPadding = {
+    Name: string,
+    PaddingTop: UDim,
+    PaddingBottom: UDim,
+    PaddingLeft: UDim,
+    PaddingRight: UDim,
+}
+
+export type FillDirection = "Vertical" | "Horizontal"
+export type HorizontalAlignment = "Left" | "Center" | "Right"
+export type VerticalAlignment = "Top" | "Center" | "Bottom"
+
+export type UIListLayout = {
+    Name: string,
+    FillDirection: FillDirection,
+    Padding: UDim,
+    HorizontalAlignment: HorizontalAlignment,
+    VerticalAlignment: VerticalAlignment,
+}
+
+export type UIStroke = {
+    Name: string,
+    Color: Color3,
+    Thickness: number,
+    Transparency: number,
+    Enabled: boolean,
+}
+
 export type InstanceClassMap = {
     Window: Window,
     ScreenGui: ScreenGui,
@@ -93,6 +138,10 @@ export type InstanceClassMap = {
     TextButton: TextButton,
     ImageLabel: ImageLabel,
     ImageButton: ImageButton,
+    ScrollingFrame: ScrollingFrame,
+    UIPadding: UIPadding,
+    UIListLayout: UIListLayout,
+    UIStroke: UIStroke,
 }
 
 export type InstanceClassName = keyof<InstanceClassMap>
@@ -121,6 +170,7 @@ export type GuiObjectProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    LayoutOrder: Field<number>,
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
@@ -142,6 +192,7 @@ export type TextLabelProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    LayoutOrder: Field<number>,
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
@@ -172,6 +223,7 @@ export type TextButtonProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    LayoutOrder: Field<number>,
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
@@ -209,6 +261,7 @@ export type ImageLabelProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    LayoutOrder: Field<number>,
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
@@ -234,6 +287,7 @@ export type ImageButtonProps = {
     BackgroundTransparency: Field<number>,
     Visible: Field<boolean>,
     ZIndex: Field<number>,
+    LayoutOrder: Field<number>,
     Rotation: Field<number>,
     UICorner: Field<number>,
     ClipsDescendants: Field<boolean>,
@@ -256,6 +310,58 @@ export type ImageButtonProps = {
     [number]: any,
 }
 
+export type ScrollingFrameProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    Active: Field<boolean>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    LayoutOrder: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
+    CanvasSize: Field<UDim2>,
+    CanvasPosition: Field<Vector2>,
+    ScrollingEnabled: Field<boolean>,
+    ScrollBarThickness: Field<number>,
+    ScrollBarImageColor3: Field<Color3>,
+    ScrollBarImageTransparency: Field<number>,
+    [number]: any,
+}
+
+export type UIPaddingProps = {
+    Name: Field<string>,
+    PaddingTop: Field<UDim>,
+    PaddingBottom: Field<UDim>,
+    PaddingLeft: Field<UDim>,
+    PaddingRight: Field<UDim>,
+}
+
+export type UIListLayoutProps = {
+    Name: Field<string>,
+    FillDirection: Field<FillDirection>,
+    Padding: Field<UDim>,
+    HorizontalAlignment: Field<HorizontalAlignment>,
+    VerticalAlignment: Field<VerticalAlignment>,
+}
+
+export type UIStrokeProps = {
+    Name: Field<string>,
+    Color: Field<Color3>,
+    Thickness: Field<number>,
+    Transparency: Field<number>,
+    Enabled: Field<boolean>,
+}
+
 export type InstancePropsMap = {
     Window: WindowProps,
     ScreenGui: ScreenGuiProps,
@@ -264,6 +370,10 @@ export type InstancePropsMap = {
     TextButton: TextButtonProps,
     ImageLabel: ImageLabelProps,
     ImageButton: ImageButtonProps,
+    ScrollingFrame: ScrollingFrameProps,
+    UIPadding: UIPaddingProps,
+    UIListLayout: UIListLayoutProps,
+    UIStroke: UIStrokeProps,
 }
 
 local function extend(base: any, extra: { [string]: any }): any
@@ -284,6 +394,7 @@ const GuiObject: GuiObject = {
     BackgroundTransparency = 0,
     Visible = true,
     ZIndex = 1,
+    LayoutOrder = 0,
     Rotation = 0,
     UICorner = 0,
     ClipsDescendants = false,
@@ -320,6 +431,39 @@ const InstanceClass: InstanceClassMap = {
     TextButton = extend(Text, { Active = true, Text = "Button" }),
     ImageLabel = Image,
     ImageButton = extend(Image, { Active = true }),
+    ScrollingFrame = extend(GuiObject, {
+        Active = true,
+        ClipsDescendants = true,
+        CanvasSize = UDim2.fromScale(0, 2),
+        CanvasPosition = Vector2.zero,
+        ScrollingEnabled = true,
+        ScrollBarThickness = 12,
+        ScrollBarImageColor3 = Color3.new(1, 1, 1),
+        ScrollBarImageTransparency = 0,
+        AbsoluteCanvasSize = Vector2.zero,
+        AbsoluteWindowSize = Vector2.zero,
+    }),
+    UIPadding = {
+        Name = "",
+        PaddingTop = UDim.new(),
+        PaddingBottom = UDim.new(),
+        PaddingLeft = UDim.new(),
+        PaddingRight = UDim.new(),
+    },
+    UIListLayout = {
+        Name = "",
+        FillDirection = "Vertical",
+        Padding = UDim.new(),
+        HorizontalAlignment = "Left",
+        VerticalAlignment = "Top",
+    },
+    UIStroke = {
+        Name = "",
+        Color = Color3.new(0, 0, 0),
+        Thickness = 1,
+        Transparency = 0,
+        Enabled = true,
+    },
 }
 
 return table.freeze(InstanceClass)
