@@ -347,4 +347,4 @@ count가 음수가 되면 0으로 되돌리려 합니다. 숫자 키 자리에 �
 
 - `:Subscribe`/`:WeakSubscribe` 같은 구독 방법, 숫자 키 자리에 놓기 전에 바뀐 값이 어떻게 되는지, 뒤처리가 도는 자리 전부 — [레퍼런스: Observer / Effect](../reference/core/05-observer-effect.md)
 - 만들어질 때, 다 만들어졌을 때, 없어질 때 한 번씩 부르는 훅 — [09장](./09-lifecycle-hooks.md)
-- 이펙트의 뒤처리로 엔진 연결을 끊기 — [04. RemoteEvent와 엔진 입력을 상태로 브릿징하기](../how-to/04-network-and-input-bridge.md)
+- 이펙트의 뒤처리로 엔진 연결을 끊기 — [04. 서버와 입력을 화면에 잇기](../how-to/04-network-and-input-bridge.md)

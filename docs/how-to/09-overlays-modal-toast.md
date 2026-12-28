@@ -528,7 +528,7 @@ local function PopupEntry(props: {
 end
 ```
 
-**좌표 판정** — 전역 누름을 듣다가 팝업의 `AbsolutePosition`/`AbsoluteSize` 사각형 밖이면 닫습니다. 연결은 팝업이 사는 동안만 있어야 하므로 [실전 레시피 04 §4](./04-network-and-input-bridge.md#4-컴포넌트-수명에-리스너-묶기)처럼 `q.Effect`의 cleanup으로 팝업 Instance의 수명에 묶습니다. 사각형은 누르는 순간에 읽으면 되므로 `Ref`로 Instance를 받아 둡니다.
+**좌표 판정** — 전역 누름을 듣다가 팝업의 `AbsolutePosition`/`AbsoluteSize` 사각형 밖이면 닫습니다. 연결은 팝업이 사는 동안만 있어야 하므로 [실전 레시피 04 §4](./04-network-and-input-bridge.md#4-원소가-있는-동안만-듣기)처럼 `q.Effect`의 cleanup으로 팝업 Instance의 수명에 묶습니다. 사각형은 누르는 순간에 읽으면 되므로 `Ref`로 Instance를 받아 둡니다.
 
 ```luau
 const UserInputService = game:GetService("UserInputService")
@@ -650,7 +650,7 @@ end
 return { push = push }
 ```
 
-팝업 쪽에서는 `q.Effect` 안에서 스택에 올리고, `push`가 돌려준 함수를 cleanup에서 부릅니다 — 만들 때 올리고, 그 팝업 Instance가 파괴될 때 내립니다([실전 레시피 04 §4](./04-network-and-input-bridge.md#4-컴포넌트-수명에-리스너-묶기)의 관용구). `q.Effect`는 만드는 그 자리에서 한 번 도는데 그때 호스트가 아직 없어도 상관없습니다 — 스택에 올리는 데는 Instance가 필요 없으니까요.
+팝업 쪽에서는 `q.Effect` 안에서 스택에 올리고, `push`가 돌려준 함수를 cleanup에서 부릅니다 — 만들 때 올리고, 그 팝업 Instance가 파괴될 때 내립니다([실전 레시피 04 §4](./04-network-and-input-bridge.md#4-원소가-있는-동안만-듣기)의 관용구). `q.Effect`는 만드는 그 자리에서 한 번 도는데 그때 호스트가 아직 없어도 상관없습니다 — 스택에 올리는 데는 Instance가 필요 없으니까요.
 
 ```luau
 const OverlayLayer = require("@game/ReplicatedStorage/Client/UI/OverlayLayer")
@@ -768,6 +768,6 @@ quad가 만든 Instance도 엔진 Instance라 부모와 함께 파괴됩니다. 
 - [레퍼런스: Context / Provider](../reference/sugar/01-context.md) — 타입을 붙이는 두 방법, 가방의 수명
 - [레퍼런스: Fallback / Traceback](../reference/sugar/05-fallback-traceback.md) — `err: any` 계약, 회수되지 않는 부분 트리
 - [실전 레시피 01. 여러 화면에서 쓸 버튼 만들기](./01-component-conventions.md) — `or None`, `Slot`으로 자식 받기
-- [실전 레시피 04. RemoteEvent와 엔진 입력을 상태로 브릿징하기](./04-network-and-input-bridge.md) — 입력 연결을 `Effect` cleanup·`OnDestroyed`로 Instance 수명에 묶기
+- [실전 레시피 04. 서버와 입력을 화면에 잇기](./04-network-and-input-bridge.md) — 입력 연결을 `Effect` cleanup·`OnDestroyed`로 Instance 수명에 묶기
 - [실전 레시피 11. quad 위에 라이브러리 얹기](../extend/01-library-on-quad.md) — 킷이 기본 레이어 같은 모듈 수준 값을 둘 때의 나머지 규칙
 - [10. 에러가 났을 때](./10-debugging-and-troubleshooting.md) — 에러가 어느 줄을 blame하는지 읽는 법
