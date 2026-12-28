@@ -45,7 +45,7 @@ import VersionLine from '../../components/VersionLine.astro';
 		코어는 엔진 op를 주입받는 순수 모듈이고 백엔드는 `UseProvider` 한 줄로 부착됩니다 — Roblox 백엔드와 헤드리스 mock이 같은 문으로 들어옵니다. `Frame { … }` 안에 올 수 있는 값과 키는 핸들러 레코드 하나를 등록하면 늘어나고, 우선순위 축은 열린 숫자 공간입니다.
 	</Card>
 	<Card title="Studio 템플릿 Claim" icon="puzzle">
-		디자이너가 제작한 Studio UI 템플릿을 `Clone()` 뒤 `Claim()`으로 넘겨받아, 코드로 만든 트리와 같은 반응성을 붙입니다. 템플릿은 정적 프로퍼티만 심어 `D`로 만들어도 됩니다 — 원소가 많을 때는 하나하나 짓는 것보다 엔진의 네이티브 `Clone()`으로 사본을 뜨는 쪽이 싸고, 바뀌는 값만 `Claim`의 디스크립터에 심습니다.
+		디자이너가 제작한 Studio UI 템플릿을 `Clone()` 뒤 `Claim()`으로 넘겨받아, 코드로 만든 트리와 같은 반응성을 붙입니다. 템플릿은 정적 프로퍼티만 심어 `q.Elem`으로 만들어도 됩니다 — 원소가 많을 때는 하나하나 짓는 것보다 엔진의 네이티브 `Clone()`으로 사본을 뜨는 쪽이 싸고, 바뀌는 값만 `Claim`의 디스크립터에 심습니다.
 	</Card>
 </CardGrid>
 
@@ -109,7 +109,7 @@ const card = Frame {
 <details>
 <summary>Roblox Studio 없이 테스트할 수 있나요?</summary>
 
-네. `quad-base`는 `Instance`·`game`·`task` 같은 엔진 전역을 참조하지 않아서 `Source`/`State`/`Slot`의 반응형 로직은 평범한 `luau` CLI에서 그대로 검증됩니다. 실제 프로퍼티·이벤트·Tween까지 보려면 Studio가 필요합니다 — [Studio 없이 테스트하기](/extend/03-testing-with-a-provider/).
+네. `quad-base`는 `Instance`·`game`·`task` 같은 엔진 전역을 참조하지 않아서 `Source`와 `State`로 짠 상태 로직은 평범한 `luau` CLI에서 그대로 검증됩니다. `Slot`이나 `Observer`의 수명까지 보려면 프로바이더를 직접 붙이고, 실제 프로퍼티·이벤트·Tween까지 보려면 Studio가 필요합니다 — [Studio 없이 테스트하기](/extend/03-testing-with-a-provider/).
 
 </details>
 
@@ -153,9 +153,9 @@ const card = Frame {
 ### 같이 쓸 수 있나요
 
 <details>
-<summary>quad v1과 같은 클라이언트에 둘 수 있나요?</summary>
+<summary>quad 2.x와 같은 클라이언트에 둘 수 있나요?</summary>
 
-네. 같은 클라이언트에 v1과 v2를 함께 두는 것은 허용됩니다 — 모듈이 겹치지 않게 두고, 같은 인스턴스를 두 쪽이 함께 만지지 않고, 전역으로 상태를 섞지 않는다는 조건 셋을 지키면 됩니다. 화면 단위로 나눠 옮기는 틀은 [quad v1에서 오는 분께](/overview/02-from-v1/)에 있습니다.
+네. 같은 클라이언트에 2.x와 4.x를 함께 두어도 됩니다 — 모듈이 겹치지 않게 두고, 같은 인스턴스를 두 쪽이 함께 만지지 않고, 전역으로 상태를 섞지 않는다는 조건 셋을 지키면 됩니다. 화면 단위로 나눠 옮기는 틀은 [quad 2.x에서 오는 분께](/overview/02-from-v1/)에 있습니다.
 
 </details>
 

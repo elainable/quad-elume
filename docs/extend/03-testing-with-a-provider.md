@@ -45,7 +45,7 @@ quad_base = { name = "qwreey/quad_base", version = "^4.1.0" }
 ```
 luau_packages/
 ├── quad_base.luau                              
-└── .pesde/qwreey+quad_base/4.0.0/quad_base/src/...
+└── .pesde/qwreey+quad_base/4.1.0/quad_base/src/...
 ```
 
 둘 다 심볼릭 링크가 아닌 일반 파일이라 `luau` 명령이 그대로 따라갑니다.
