@@ -24,7 +24,10 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_URL = 'https://github.com/qwreey/quad'
-KEY_URL = 'https://qwreey.moe/qwreey.asc'
+# The key is served from a host other than the one serving the release files, so one compromised account
+# cannot swap both. KEY_MIRROR_URL shows the same active key for a cross-check.
+KEY_URL = 'https://git.qwreey.moe/qwreey.gpg'
+KEY_MIRROR_URL = 'https://github.com/qwreey.gpg'
 KEY_FINGERPRINT = 'EB24 6184 254D 8E79 E7D9  5056 F796 91F6 1AB1 22A7'
 # quad_roblox_types is direct too: a library written in Studio can require the types alone,
 # the way the official kits depend on it, instead of reaching them only through quad_roblox's re-export.
@@ -113,7 +116,13 @@ gpg --verify SHA256SUMS.asc SHA256SUMS
 sha256sum -c SHA256SUMS
 ```
 
-서명 키 지문: `{KEY_FINGERPRINT}`
+`gpg --verify`가 `Good signature`를 내고, 그 아래 `Primary key fingerprint`가 아래 지문과 같으면 됩니다.
+
+주 키 지문: `{KEY_FINGERPRINT}`
+
+- 같은 키를 <{KEY_MIRROR_URL}>에서도 볼 수 있습니다. 두 곳의 지문이 같은지 견줘 볼 수 있습니다.
+- 서명에 쓰는 보조 키는 주기적으로 바뀝니다. 릴리즈가 오래되면 `Note: This key has expired!`가 함께 나오는데, 서명한 뒤에 보조 키의 기한이 지났다는 뜻이고 서명은 유효합니다. 볼 것은 주 키 지문입니다.
+- `WARNING: This key is not certified with a trusted signature!`는 받은 키를 직접 신뢰한다고 표시하지 않았다는 뜻입니다. 지문을 견줘 본 것으로 충분합니다.
 """
 
 

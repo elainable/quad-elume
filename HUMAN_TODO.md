@@ -20,6 +20,12 @@ VS Code 확장 1.71.0에서 `luau-lsp.completion.enableFragmentAutocomplete`(기
 
 **[2026-12-21]** 4.1.0은 레지스트리에만 게시했고 GitHub Release 파일(`quad.rbxmx` 등)은 올리지 않았다(사용자: *"rbxmx 는 안 올렸는데. 이거 올리는게 좋긴 하겠더라."*). **같은 날 사용자 결정: 당분간 올리지 않는다** — *"quad.rbxmx 는 일단 그냥 두자. 나중에 올리는게 나아보이고, 지금 당장 필요성이 방금 확인으로 인해서 많이 줄어버렸어"*(Studio 편집기가 주석을 제대로 보여 주지 않아 Studio 안 편집의 값어치가 줄었다). 서명 부키는 사용자가 새로 만들어 둔 것이 있고, 이 컨테이너에는 두지 않는다(그게 권장). Studio 안 편집을 비권장으로 두기로 한 것과 이 파일의 안내가 맞물린다 — `.claude/research/hover-docs-plan.md` 5절.
 
+**[2026-12-28]** 사용자가 다시 꺼냄 — 올리는 쪽으로. 키는 `https://git.qwreey.moe/qwreey.gpg`에서 받게 안내한다(사용자 결정: 릴리즈 파일과 다른 호스트, `https://github.com/qwreey.gpg`는 견줘 볼 곳). 옛 주소(`qwreey.moe`의 `.asc`)에는 2026-12-14에 만든 서명 부키가 없어 스크립트의 주소를 바꿨다. 설치 문서에 "모델 파일로 받기" 절을 넣었다(`docs/getting-started/00-installation.md` 3절). 실측: 서명한 뒤 부키가 만료돼도 `gpg --verify`는 `Good signature`와 `Note: This key has expired!`를 내고 exit 0이다(GnuPG 2.4.9, 버릴 키로 잼). 그래서 **만료된 부키를 공개 키에서 지우지 말 것** — 지우면 옛 릴리즈를 확인할 수 없다. 남은 사람 몫:
+
+1. GitHub에 `4.1.0` 태그가 아직 없다(2026-12-28 `git ls-remote --tags github`로 확인). `gh release create --verify-tag`는 태그가 있어야 통과하니 먼저 싱크한다.
+2. 파일은 `python3 scripts/release-assets.py 4.1.0 --check`로 만든다(두 번 지어 해시가 같은 것까지 확인됨, `quad.rbxmx`의 sha256은 `772b63ec…a48eff`). 끝에 찍히는 `gpg --detach-sign`과 `gh release create` 두 명령을 서명 키가 있는 곳에서 돌린다.
+3. 올린 뒤 `SHA256SUMS.asc`를 받아 설치 문서의 세 줄로 확인해 본다.
+
 ### 21. [2026-10-22 신설] 공식 킷 둘의 첫 게시 — quad 4.0.0과 함께 4.0.0으로 (게시 계정 — 사람 몫)
 
 **[2026-11-23 사이트 배포 보류]** 문서 사이트는 사람이 읽기 편한 문서로 다듬을 때까지 올리지 않는다 — `.claude/todos.md` 사용자 몫 절.
