@@ -8,7 +8,9 @@
 	- gfx: every call is recorded as one line in `fake.calls` (`rect x y w h rotation radius [stroke]`, ...).
 	  `measure` is 10 pixels per letter and as tall as the size; images are 100x50.
 	- window: 800x600.
-	- input: the mouse is read from `fake.mouse`; `fake.frame` clears presses and the wheel after a frame.
+	- input: the mouse is read from `fake.mouse` and the keyboard from `fake.keys`; `fake.frame` clears
+	  this frame's presses, the wheel and the typed text after a frame.
+	- clipboard: `fake.clipboard`. time: `elapsed` is `fake.now`.
 	- task: `delay` only queues, `fake.runTimers` fires everything queued.
 ]]
 
@@ -16,6 +18,8 @@ const gfx: any = require("@elume/gfx")
 const window: any = require("@elume/window")
 const input: any = require("@elume/input")
 const task: any = require("@elume/task")
+const time: any = require("@elume/time")
+const clipboard: any = require("@elume/clipboard")
 const Quad = require("../luau_packages/quad_base")
 const QuadElume = require("../src")
 
@@ -27,9 +31,25 @@ fake.mouse = {
     x = -1,
     y = -1,
     wheel = 0,
+    down = {} :: { [string]: boolean },
     pressed = {} :: { [string]: boolean },
     released = {} :: { [string]: boolean },
 }
+
+-- Keys held, keys pressed or repeated this frame, typed text and the IME, all cleared by `fake.frame`
+-- except what is held and composed
+fake.keys = {
+    down = {} :: { [string]: boolean },
+    pressed = {} :: { [string]: boolean },
+    repeated = {} :: { [string]: boolean },
+    text = "",
+    composition = "",
+    -- the last `input.ime` call: `nil` when off, else `"x y w h"`
+    ime = nil :: string?,
+}
+
+fake.clipboard = nil :: string?
+fake.now = 0
 
 fake.timers = {} :: { { seconds: number, thread: thread } }
 
@@ -92,6 +112,39 @@ end
 input.wheel = function()
     return 0, fake.mouse.wheel
 end
+input.down = function(key: string): boolean
+    return fake.keys.down[key] == true
+end
+input.pressed = function(key: string): boolean
+    return fake.keys.pressed[key] == true
+end
+input.repeated = function(key: string): boolean
+    return fake.keys.pressed[key] == true or fake.keys.repeated[key] == true
+end
+input.text = function(): string
+    return fake.keys.text
+end
+input.composition = function(): string
+    return fake.keys.composition
+end
+input.ime = function(x: number?, y: number?, w: number?, h: number?)
+    fake.keys.ime = if x then `{x} {y} {w} {h}` else nil
+end
+input.mouse_down = function(button: string): boolean
+    return fake.mouse.down[button] == true
+end
+
+clipboard.get = function(): string?
+    return fake.clipboard
+end
+clipboard.set = function(text: string)
+    fake.clipboard = text
+end
+
+time.elapsed = function(): number
+    return fake.now
+end
+
 input.mouse_pressed = function(button: string): boolean
     return fake.mouse.pressed[button] == true
 end
@@ -151,15 +204,53 @@ function fake.frame(root: any, x: number, y: number)
     table.clear(fake.mouse.pressed)
     table.clear(fake.mouse.released)
     fake.mouse.wheel = 0
+    table.clear(fake.keys.pressed)
+    table.clear(fake.keys.repeated)
+    fake.keys.text = ""
+end
+
+-- Types text in one frame
+function fake.type(root: any, text: string)
+    fake.keys.text = text
+    fake.frame(root, fake.mouse.x, fake.mouse.y)
+end
+
+-- Presses keys in one frame, holding the modifiers given before them (`fake.key(root, "lctrl", "c")`)
+function fake.key(root: any, ...: string)
+    const keys = { ... }
+    const last = table.remove(keys)
+    for _, held in keys do
+        fake.keys.down[held] = true
+    end
+    if last then
+        fake.keys.pressed[last] = true
+    end
+    fake.frame(root, fake.mouse.x, fake.mouse.y)
+    for _, held in keys do
+        fake.keys.down[held] = nil
+    end
 end
 
 -- Presses a mouse button at (x, y) in one frame and releases it at (toX, toY) in the next
 function fake.click(root: any, x: number, y: number, button: string?, toX: number?, toY: number?)
     const name = button or "left"
     fake.mouse.pressed[name] = true
+    fake.mouse.down[name] = true
     fake.frame(root, x, y)
     fake.mouse.released[name] = true
+    fake.mouse.down[name] = nil
     fake.frame(root, toX or x, toY or y)
+end
+
+-- Presses the left button at (x, y), holds it over to (toX, toY) for a frame, then lets go there
+function fake.drag(root: any, x: number, y: number, toX: number, toY: number)
+    fake.mouse.pressed.left = true
+    fake.mouse.down.left = true
+    fake.frame(root, x, y)
+    fake.frame(root, toX, toY)
+    fake.mouse.released.left = true
+    fake.mouse.down.left = nil
+    fake.frame(root, toX, toY)
 end
 
 -- Fires every queued task.delay

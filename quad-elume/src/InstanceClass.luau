@@ -77,6 +77,27 @@ export type GuiButton = {
 
 export type TextButton = TextLabel & GuiButton
 
+-- The typed text, given each time the user changes it
+export type TextChangedEvent = ((text: string) -> ())?
+-- Whether Enter let go of the focus
+export type FocusLostEvent = ((enterPressed: boolean) -> ())?
+
+export type TextBox = TextLabel & {
+    PlaceholderText: string,
+    PlaceholderColor3: Color3,
+    ClearTextOnFocus: boolean,
+    MultiLine: boolean,
+    TextEditable: boolean,
+    -- the byte the caret is before, 1 at the start; -1 when not focused
+    CursorPosition: number,
+    -- the other end of the selection, -1 when nothing is selected
+    SelectionStart: number,
+
+    Focused: ClickEvent,
+    FocusLost: FocusLostEvent,
+    TextChanged: TextChangedEvent,
+}
+
 export type ScaleType = "Stretch" | "Fit" | "Crop"
 
 export type ImageLabel = GuiObject & {
@@ -139,6 +160,7 @@ export type InstanceClassMap = {
     Frame: Frame,
     TextLabel: TextLabel,
     TextButton: TextButton,
+    TextBox: TextBox,
     ImageLabel: ImageLabel,
     ImageButton: ImageButton,
     ScrollingFrame: ScrollingFrame,
@@ -251,6 +273,47 @@ export type TextButtonProps = {
     MouseButton2Click: ClickEvent,
     MouseButton2Down: PointerEvent,
     MouseButton2Up: PointerEvent,
+    [number]: any,
+}
+
+export type TextBoxProps = {
+    Name: Field<string>,
+    Size: Field<UDim2>,
+    Position: Field<UDim2>,
+    Active: Field<boolean>,
+    AnchorPoint: Field<Vector2>,
+    BackgroundColor3: Field<Color3>,
+    BackgroundTransparency: Field<number>,
+    Visible: Field<boolean>,
+    ZIndex: Field<number>,
+    LayoutOrder: Field<number>,
+    Rotation: Field<number>,
+    UICorner: Field<number>,
+    ClipsDescendants: Field<boolean>,
+    MouseEnter: PointerEvent,
+    MouseLeave: PointerEvent,
+    MouseMoved: PointerEvent,
+    MouseWheelForward: PointerEvent,
+    MouseWheelBackward: PointerEvent,
+    Text: Field<string>,
+    TextColor3: Field<Color3>,
+    TextSize: Field<number>,
+    TextTransparency: Field<number>,
+    TextXAlignment: Field<TextXAlignment>,
+    TextYAlignment: Field<TextYAlignment>,
+    TextWrapped: Field<boolean>,
+    TextScaled: Field<boolean>,
+    Font: Field<string>,
+    PlaceholderText: Field<string>,
+    PlaceholderColor3: Field<Color3>,
+    ClearTextOnFocus: Field<boolean>,
+    MultiLine: Field<boolean>,
+    TextEditable: Field<boolean>,
+    CursorPosition: Field<number>,
+    SelectionStart: Field<number>,
+    Focused: ClickEvent,
+    FocusLost: FocusLostEvent,
+    TextChanged: TextChangedEvent,
     [number]: any,
 }
 
@@ -372,6 +435,7 @@ export type InstancePropsMap = {
     Frame: GuiObjectProps,
     TextLabel: TextLabelProps,
     TextButton: TextButtonProps,
+    TextBox: TextBoxProps,
     ImageLabel: ImageLabelProps,
     ImageButton: ImageButtonProps,
     ScrollingFrame: ScrollingFrameProps,
@@ -433,6 +497,17 @@ const InstanceClass: InstanceClassMap = {
     Frame = GuiObject,
     TextLabel = Text,
     TextButton = extend(Text, { Active = true, Text = "Button" }),
+    TextBox = extend(Text, {
+        Active = true,
+        Text = "",
+        PlaceholderText = "",
+        PlaceholderColor3 = Color3.fromRGB(178, 178, 178),
+        ClearTextOnFocus = true,
+        MultiLine = false,
+        TextEditable = true,
+        CursorPosition = -1,
+        SelectionStart = -1,
+    }),
     ImageLabel = Image,
     ImageButton = extend(Image, { Active = true }),
     ScrollingFrame = extend(GuiObject, {

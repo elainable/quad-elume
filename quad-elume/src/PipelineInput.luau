@@ -3,9 +3,9 @@ const input = require("@elume/input")
 const Vector2 = require("./Vector2")
 
 const Instance = require("./Instance")
-const InstanceBase = require("./InstanceBase")
 const InstanceEvent = require("./InstanceEvent")
 const PipelineLayout = require("./PipelineLayout")
+const PipelineTextBox = require("./PipelineTextBox")
 
 type Placed = PipelineLayout.Placed
 
@@ -51,13 +51,7 @@ const function hits(p: Placed, mx: number, my: number): boolean
     return inside(lx, ly, p.x, p.y, p.w, p.h) and (clip == nil or inside(mx, my, clip.x, clip.y, clip.w, clip.h))
 end
 
-const function fire<T...>(inst: InstanceBase.InstanceBase, event: string, ...: T...)
-    -- only the Event handler sets these keys, and only to functions
-    const callback: ((T...) -> ())? = inst[event]
-    if callback and not inst._destroyed then
-        callback(...)
-    end
-end
+const fire = InstanceEvent.fire
 
 -- The innermost ScrollingFrame under the mouse that can move scrolls; forward is up
 const function scroll(over: { Instance.Instance }, wheel: number)
@@ -85,6 +79,7 @@ return function(placed: { Placed })
     const over: { Instance.Instance } = {}
     const isOver: { [Instance.Instance]: true } = {}
     local button: Instance.Instance? = nil
+    local textBox: Placed? = nil
     local blocked = false
     for i = #placed, 1, -1 do
         const p = placed[i]
@@ -94,6 +89,9 @@ return function(placed: { Placed })
             if button == nil and not blocked then
                 if InstanceEvent.isButton(p.inst.ClassName) then
                     button = p.inst
+                elseif p.inst.ClassName == "TextBox" then
+                    textBox = p
+                    blocked = true
                 elseif p.inst.Active then
                     blocked = true
                 end
@@ -148,5 +146,27 @@ return function(placed: { Placed })
 
             pressing[mouse.name] = nil
         end
+    end
+
+    -- the text box under the mouse takes the focus on a left press; anywhere else lets it go
+    if input.mouse_pressed("left") then
+        if textBox then
+            PipelineTextBox.press(textBox, unrotate(textBox, mx, my))
+        else
+            PipelineTextBox.press(nil, mx, my)
+        end
+    end
+
+    const focused = PipelineTextBox.focused()
+    local focusedPlaced: Placed? = nil
+    for _, p in placed do
+        if p.inst == focused and not p.bar then
+            focusedPlaced = p
+        end
+    end
+    if focusedPlaced then
+        PipelineTextBox.frame(focusedPlaced, unrotate(focusedPlaced, mx, my))
+    else
+        PipelineTextBox.frame(nil, mx, my)
     end
 end

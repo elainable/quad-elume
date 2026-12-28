@@ -3,6 +3,8 @@ const gfx = require("@elume/gfx")
 const Instance = require("./Instance")
 const PipelineLayout = require("./PipelineLayout")
 const PipelineRenderText = require("./PipelineRenderText")
+const PipelineTextBox = require("./PipelineTextBox")
+const PipelineTextLayout = require("./PipelineTextLayout")
 const PipelineRenderImage = require("./PipelineRenderImage")
 
 type Placed = PipelineLayout.Placed
@@ -61,7 +63,8 @@ const function drawPlaced(p: Placed)
         gfx.rect(p.x, p.y, p.w, p.h, 0, radius)
     end
 
-    const isText = inst.ClassName == "TextLabel" or inst.ClassName == "TextButton"
+    const className = inst.ClassName
+    const isText = className == "TextLabel" or className == "TextButton" or className == "TextBox"
     -- like Roblox, a Contextual stroke outlines the text of a text object and the box of anything else
     const stroke = p.stroke
     const strokesText = stroke ~= nil and isText and stroke.ApplyStrokeMode == "Contextual"
@@ -70,9 +73,17 @@ const function drawPlaced(p: Placed)
         drawStroke(p, stroke, radius)
     end
 
-    if isText then
-        PipelineRenderText(inst :: any, p.x, p.y, p.w, p.h, if strokesText then stroke else nil)
-    elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
+    const textStroke = if strokesText then stroke else nil
+
+    if className == "TextBox" then
+        PipelineTextBox.draw(p, textStroke)
+    elseif isText then
+        const label: Instance.Instance<"TextLabel"> = inst :: any
+        if label.Text ~= "" and label.TextTransparency < 1 then
+            const layout = PipelineTextLayout(label, label.Text, p.x, p.y, p.w, p.h)
+            PipelineRenderText(layout, label.TextColor3, label.TextTransparency, textStroke)
+        end
+    elseif className == "ImageLabel" or className == "ImageButton" then
         PipelineRenderImage(inst :: any, p.x, p.y, p.w, p.h, 0, radius)
     end
 end
