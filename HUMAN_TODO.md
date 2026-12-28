@@ -22,9 +22,14 @@ VS Code 확장 1.71.0에서 `luau-lsp.completion.enableFragmentAutocomplete`(기
 
 **[2026-12-28]** 사용자가 다시 꺼냄 — 올리는 쪽으로. 키는 `https://git.qwreey.moe/qwreey.gpg`에서 받게 안내한다(사용자 결정: 릴리즈 파일과 다른 호스트, `https://github.com/qwreey.gpg`는 견줘 볼 곳). 옛 주소(`qwreey.moe`의 `.asc`)에는 2026-12-14에 만든 서명 부키가 없어 스크립트의 주소를 바꿨다. 설치 문서에 "모델 파일로 받기" 절을 넣었다(`docs/getting-started/00-installation.md` 3절). 실측: 서명한 뒤 부키가 만료돼도 `gpg --verify`는 `Good signature`와 `Note: This key has expired!`를 내고 exit 0이다(GnuPG 2.4.9, 버릴 키로 잼). 그래서 **만료된 부키를 공개 키에서 지우지 말 것** — 지우면 옛 릴리즈를 확인할 수 없다. 남은 사람 몫:
 
-1. GitHub에 `4.1.0` 태그가 아직 없다(2026-12-28 `git ls-remote --tags github`로 확인). `gh release create --verify-tag`는 태그가 있어야 통과하니 먼저 싱크한다.
-2. 파일은 `python3 scripts/release-assets.py 4.1.0 --check`로 만든다(두 번 지어 해시가 같은 것까지 확인됨, `quad.rbxmx`의 sha256은 `772b63ec…a48eff`). 끝에 찍히는 `gpg --detach-sign`과 `gh release create` 두 명령을 서명 키가 있는 곳에서 돌린다.
-3. 올린 뒤 `SHA256SUMS.asc`를 받아 설치 문서의 세 줄로 확인해 본다.
+1. GitHub에 `4.1.0` 태그가 아직 없다(2026-12-28 `git ls-remote --tags github`로 확인). 스크립트는 태그가 없으면 올리기 전에 멈추니 먼저 싱크한다.
+2. 토큰을 한 번 만들어 둔다(사용자 결정: `gh`를 쓰지 않고, 토큰은 `age`로 암호화해 두고 암호는 종이에).
+   - GitHub → Settings → Developer settings → Fine-grained tokens. 저장소는 `qwreey/quad` 하나, 권한은 Repository permissions의 Contents를 Read and write로(릴리즈를 만들고 파일을 올리는 권한 — 만들 때 화면에서 확인할 것), 기한은 짧게.
+   - `mkdir -p ~/.config/quad && age -p -o ~/.config/quad/release-token.age` 를 돌리고, 암호를 물으면 그냥 엔터를 눌러 자동으로 만들어진 암호를 받아 종이에 적는다. 이어서 토큰을 붙여 넣고 엔터, Ctrl-D.
+3. 서명 키가 있는 기계에서 `python3 scripts/release-assets.py 4.1.0 --check --upload`. 짓고(두 번 지어 해시 대조), `SHA256SUMS`에 서명하고, 토큰 파일의 암호를 물은 뒤 **초안** 릴리즈로 올리고 그 주소를 찍는다. 웹에서 보고 "Publish release"를 누른다. 이 컨테이너에서 지은 `quad.rbxmx`의 sha256은 `772b63ec…a48eff`였다 — 노트북에서 지은 것과 같은지 견줘 볼 만하다(다른 환경 대조는 처음이다).
+4. 올린 뒤 파일 셋을 받아 설치 문서의 세 줄로 확인해 본다.
+
+올리는 대목은 가짜 서버로만 확인했다(요청 다섯: 태그 확인, 초안 만들기, 파일 셋). 실제 GitHub으로는 첫 실행이 처음이다. 초안이라 잘못되면 웹에서 지우면 된다.
 
 ### 21. [2026-10-22 신설] 공식 킷 둘의 첫 게시 — quad 4.0.0과 함께 4.0.0으로 (게시 계정 — 사람 몫)
 

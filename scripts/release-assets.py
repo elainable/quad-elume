@@ -8,11 +8,19 @@
 `roblox_packages/`를 Rojo로 묶는다. 그래서 파일 안의 코드는 pesde 사용자가 받는 코드와 같고, 게시 전 버전으로는 만들 수
 없다. 도구 버전은 레포의 `mise.toml`을 따른다(같은 도구면 같은 해시 — `--check`, 다른 환경 대조는 아직 안 했다).
 
-서명과 업로드는 사람 몫이다. 서명 키는 이 환경에 없고, upstream 쓰기 권한도 없다. 끝에 그 명령을 찍어 준다.
+    python3 scripts/release-assets.py 4.0.0 --check --upload   # 서명하고 초안 릴리즈로 올린다
+
+`--upload`는 서명 키와 토큰이 있는 사람의 기계에서 돌린다. `SHA256SUMS`에 서명하고(`gpg`), GitHub에 **초안** 릴리즈를
+만들어 파일 셋을 올린 뒤 그 주소를 찍는다. 게시는 웹에서 초안을 보고 사람이 누른다. `gh`는 쓰지 않는다.
+
+토큰은 디스크에 평문으로 두지 않는다. `age`로 암호화한 파일(`--token-file`, 기본 `~/.config/quad/release-token.age`)을
+그때 풀고(`age`가 터미널에서 암호를 묻는다), 파일이 없으면 직접 묻는다. 토큰은 `qwreey/quad` 하나에 Contents 쓰기만
+가진 fine-grained 토큰이면 된다. 만드는 법은 `HUMAN_TODO.md` 22번.
 
 공식 킷의 파일은 아직 만들지 않는다 — 킷이 타입 패키지만 의존하게 된 뒤에 더한다(`.claude/research/kit-packaging-plan.md`).
 """
 import argparse
+import getpass
 import hashlib
 import json
 import os
@@ -21,9 +29,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_URL = 'https://github.com/qwreey/quad'
+REPO_SLUG = 'qwreey/quad'
+API_URL = 'https://api.github.com'
+UPLOAD_URL = 'https://uploads.github.com'
+TOKEN_FILE = '~/.config/quad/release-token.age'
+# What a release carries, in upload order: the model, its hash, the hash's signature.
+ASSETS = ['quad.rbxmx', 'SHA256SUMS', 'SHA256SUMS.asc']
 # The key is served from a host other than the one serving the release files, so one compromised account
 # cannot swap both. KEY_MIRROR_URL shows the same active key for a cross-check.
 KEY_URL = 'https://git.qwreey.moe/qwreey.gpg'
@@ -126,11 +142,76 @@ sha256sum -c SHA256SUMS
 """
 
 
+def sign(out):
+    """Writes SHA256SUMS.asc beside SHA256SUMS and checks that it verifies."""
+    signature = os.path.join(out, 'SHA256SUMS.asc')
+    if os.path.exists(signature):
+        os.remove(signature)
+    run(['gpg', '--detach-sign', '--armor', 'SHA256SUMS'], out)
+    run(['gpg', '--verify', 'SHA256SUMS.asc', 'SHA256SUMS'], out)
+
+
+def read_token(path):
+    """Returns the GitHub token: decrypted from the age file at `path`, or typed in when there is none."""
+    path = os.path.expanduser(path)
+    if os.path.exists(path):
+        # age asks for the passphrase on the terminal itself; only the decrypted token comes back on stdout.
+        done = subprocess.run(['age', '--decrypt', path], stdout=subprocess.PIPE, text=True)
+        if done.returncode != 0:
+            sys.exit(f'age could not decrypt {path}')
+        token = done.stdout.strip()
+    else:
+        token = getpass.getpass(f'{path} not found. GitHub token: ').strip()
+    if not token:
+        sys.exit('empty GitHub token')
+    return token
+
+
+def github(method, url, token, body=None, content_type='application/json'):
+    """Sends one GitHub API request and returns the decoded JSON reply.
+
+    Exits with GitHub's own message when the request fails.
+    """
+    request = urllib.request.Request(url, data=body, method=method)
+    request.add_header('Authorization', f'Bearer {token}')
+    request.add_header('Accept', 'application/vnd.github+json')
+    request.add_header('X-GitHub-Api-Version', '2022-11-28')
+    if body is not None:
+        request.add_header('Content-Type', content_type)
+    try:
+        with urllib.request.urlopen(request) as reply:
+            return json.load(reply)
+    except urllib.error.HTTPError as err:
+        detail = err.read().decode('utf-8', 'replace')[:400]
+        sys.exit(f'GitHub {method} {url.split("?")[0]}: {err.code} {detail}')
+
+
+def upload(out, version, token, api=API_URL, uploads=UPLOAD_URL):
+    """Creates a draft release for `version` from the files in `out` and returns its page URL."""
+    # A release made for a missing tag would create the tag at the default branch's head
+    github('GET', f'{api}/repos/{REPO_SLUG}/git/ref/tags/{version}', token)
+
+    with open(os.path.join(out, 'RELEASE_NOTES.md'), encoding='utf-8') as f:
+        notes = f.read()
+    fields = {'tag_name': version, 'name': f'quad {version}', 'body': notes, 'draft': True}
+    release = github('POST', f'{api}/repos/{REPO_SLUG}/releases', token, json.dumps(fields).encode('utf-8'))
+
+    for name in ASSETS:
+        with open(os.path.join(out, name), 'rb') as f:
+            data = f.read()
+        url = f'{uploads}/repos/{REPO_SLUG}/releases/{release["id"]}/assets?name={name}'
+        github('POST', url, token, data, 'application/octet-stream')
+        print(f'uploaded {name} ({len(data)} bytes)')
+    return release['html_url']
+
+
 def main():
     ap = argparse.ArgumentParser(description='Build the GitHub Release files for a published quad version.')
     ap.add_argument('version')
     ap.add_argument('--out', help='output directory (default: a new temp directory)')
     ap.add_argument('--check', action='store_true', help='build twice and require the same hash')
+    ap.add_argument('--upload', action='store_true', help='sign SHA256SUMS and upload everything as a draft release')
+    ap.add_argument('--token-file', default=TOKEN_FILE, help=f'age-encrypted GitHub token (default: {TOKEN_FILE})')
     args = ap.parse_args()
 
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix=f'quad-release-{args.version}-')
@@ -159,11 +240,16 @@ def main():
         f.write(release_notes(args.version))
 
     print(f'{digest}  quad.rbxmx ({os.path.getsize(model)} bytes)')
-    print(f'\nnext, by hand (signing key and upstream access live outside this environment):')
-    print(f'  cd {out}')
-    print(f'  gpg --detach-sign --armor SHA256SUMS')
-    print(f'  gh release create {args.version} --repo qwreey/quad --verify-tag --title "quad {args.version}" \\')
-    print(f'    --notes-file RELEASE_NOTES.md quad.rbxmx SHA256SUMS SHA256SUMS.asc')
+
+    if not args.upload:
+        print(f'\nfiles are in {out}')
+        print('to sign and upload them as a draft release, run again with --upload where the signing key is')
+        return
+
+    sign(out)
+    page = upload(out, args.version, read_token(args.token_file))
+    print(f'\ndraft release: {page}')
+    print('review it there and press "Publish release"')
 
 
 if __name__ == '__main__':
