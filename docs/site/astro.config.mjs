@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mermaid from 'astro-mermaid';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 // [2026-09-13 사용자] 플러그인 여섯 + 다이어그램 확대(HUMAN_TODO 도식 항목 관련 사용자 후속 요청) — 각 훅 자리에 결정 배너를 남긴다.
 import starlightQuiz from 'starlight-quiz';
@@ -11,6 +11,30 @@ import starlightChangelogs, { makeChangelogsSidebarLinks } from 'starlight-chang
 import starlightSidebarTopicsPlugin from 'starlight-sidebar-topics';
 import starlightImageZoom from 'starlight-image-zoom';
 import inlineLuau from './src/plugins/inline-luau.mjs';
+
+// A track whose chapters are read in any order can hold a few that belong together. Those sit in a
+// subfolder, and the subfolder's `_group.md` gives the label the sidebar shows for it (Starlight would
+// show the folder name). Files starting with `_` are not pages, so the label file adds no empty page.
+function sidebarItems(directory) {
+	const root = fileURLToPath(new URL(`./src/content/docs/${directory}/`, import.meta.url));
+	const items = [];
+	for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+		if (entry.name.startsWith('_')) continue;
+		if (!entry.isDirectory()) {
+			items.push(`${directory}/${entry.name.replace(/\.mdx?$/, '')}`);
+			continue;
+		}
+
+		const labelFile = `${root}${entry.name}/_group.md`;
+		const title = existsSync(labelFile) && /^title:\s*"?(.+?)"?\s*$/m.exec(readFileSync(labelFile, 'utf8'));
+		items.push({
+			label: title ? title[1] : entry.name,
+			collapsed: true,
+			items: [{ autogenerate: { directory: `${directory}/${entry.name}` } }],
+		});
+	}
+	return items;
+}
 import { pluginCollapsibleSections, pluginCollapsibleSectionsTexts } from '@expressive-code/plugin-collapsible-sections';
 
 // The plugin ships English and German labels only.
@@ -128,7 +152,7 @@ export default defineConfig({
 							items: [
 								{ label: 'Overview (왜 Quad인가)', collapsed: true, items: [{ autogenerate: { directory: 'overview' } }] },
 								{ label: 'Getting Started (시작하기)', collapsed: true, items: [{ autogenerate: { directory: 'getting-started' } }] },
-								{ label: 'How-To Guides (실전 가이드)', collapsed: true, items: [{ autogenerate: { directory: 'how-to' } }] },
+								{ label: 'How-To Guides (실전 가이드)', collapsed: true, items: sidebarItems('how-to') },
 							],
 						},
 						{

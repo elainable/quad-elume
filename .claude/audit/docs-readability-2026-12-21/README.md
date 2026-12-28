@@ -229,3 +229,13 @@ Observer: cannot bind an Observer from inside its own fn (…)
 mock으로 확인된 것: `Dedup` 기본값이면 놓은 뒤 트윈이 0개, `false`면 1개. `Source`를 하나로 합치면 트윈의 첫 프레임 값이 새 목표가 되어 멈춘다.
 
 재지 못한 것: 3절의 `Tab`이 Roblox 기본 단축키(플레이어 목록)와 겹쳐 `gameProcessed`로 걸러지는지 — Studio에서 재 볼 것에 더한다. 컴포넌트 안에서 연결하고 `q.OnDestroyed`로 끊는 전체 예제는 이제 한 문단뿐이다(시작하기 09장이 가리키고 있음).
+
+### 실전 레시피 09장을 묶음 아래 두 글로 나눈 기록 (2026-12-28)
+
+사용자 결정: 한 장을 둘로 나누면 "순서 없이 골라 읽는" 실전 레시피에 앞뒤로 이어 읽는 두 장이 생기므로, 사이드바에 "모달과 토스트" 묶음을 두고 그 아래에 둔다(사용자: "How to 안에 모달과 토스트 가 있고 그 아래 두 문서가 있으면 모를까" → 빈 쪽으로 모양을 본 뒤 "그 모양으로 9장 나누자"). 묶음의 이름은 폴더의 `_group.md` 제목이고 `docs/site/astro.config.mjs`의 `sidebarItems`가 읽는다(주의점은 `rules/docs-site.md` 7번).
+
+- `docs/how-to/09-overlays/01-open.md` "모달과 토스트 띄우기"(원문 1~5절), `02-close.md` "팝업 닫기와 레이어"(원문 6~8절). 원문은 `howto-cut/09-overlays-modal-toast.txt`(45KB → 12KB + 16KB).
+- 걷은 것: 킷 둘(devui·material)의 내부 비교, 작업 메모, 체크리스트. 토스트 `:List`의 버리는 키는 `return nil`로 고쳤다.
+- 검토(sonnet)에서 되살린 것: 투명 버튼이 `UIListLayout` 안에서 한 줄로 끼는 주의, `PopupEntry`를 레이어에 올리는 방법, B 버튼은 `processed`를 보지 않는다, 죽은 호스트 뒤의 토스트는 에러 없이 안 뜬다, `QuadTypes`를 불러오는 줄.
+- `docs/`와 킷 README 어디에도 없게 된 것(자리는 사용자 결정): 자식 이름을 `InputSink`로 지으면 같은 이름의 엔진 프로퍼티와 겹친다, 좌표 계산 방식에서 열기 버튼을 다시 누르면 닫혔다가 다시 열릴 수 있다, 가려진 원소의 hover를 다시 가리는 방법(`GetGuiObjectsAtPosition`), 닫을 때 `content.Parent`까지 보는 까닭, `GetMouseLocation()`은 상단 인셋을 빼야 한다.
+- 재지 못한 것(Studio에서 재 볼 것에 더한다): Escape가 `processed = true`로 오는지(그러면 3절 예제는 아무것도 닫지 않는다 — Studio Play에서 Escape가 Roblox 메뉴를 여는 것은 `audit/studio/devui-upstream-2026-12-01/REPORT.md`에 실측), B 버튼의 `processed`, `InputObject.Position`과 `AbsolutePosition`이 같은 좌표인지, 화면을 만들고 같은 흐름에서 바로 없앤 뒤 다시 만들 때 `isDead`의 구멍.
