@@ -1,0 +1,3 @@
+[submodule "quad-elume"]
+	path = quad-elume
+	url = git@github.com:elainable/quad-elume-plugin.git
