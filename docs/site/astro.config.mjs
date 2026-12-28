@@ -130,6 +130,7 @@ export default defineConfig({
 				'./src/styles/starlight-themed-images.css',
 				'./src/styles/starlight-sidebar-topics-finetune.css',
 				'./src/styles/starlight-finetune.css',
+				'./src/styles/starlight-breakpoints.css', // 사이드바와 목차가 옆에 붙는 너비 - 메인이 관리
 				'./src/styles/starlight-mermaid-zoom.css',
 				'./src/styles/starlight-quiz-finetune.css',
 				'./src/styles/starlight-landing.css', // [2026-09-14] 랜딩 여백·FAQ summary 굵기 — 메인이 관리
@@ -148,14 +149,12 @@ export default defineConfig({
 			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/qwreey/quad' }],
 			// [2026-09-11 사용자] 헤더 로고 옆 현재 버전 배지(quad-base/pesde.toml을 빌드 시 읽음 — src/version.ts) → pesde 패키지 페이지 링크
-			components: { SiteTitle: './src/components/SiteTitle.astro', Footer: './src/components/Footer.astro' },
+			components: { SiteTitle: './src/components/SiteTitle.astro', Footer: './src/components/Footer.astro', PageFrame: './src/components/PageFrame.astro' },
 			routeMiddleware: './src/routeData.ts',
 			// [2026-09-13 코디네이터 지시] mermaid 다이어그램 클릭 확대(스크립트는 public/scripts/mermaid-zoom.js —
 			// astro-mermaid가 그리는 인라인 svg는 빌드 타임 rehype 변환(starlight-image-zoom)이 못 잡아서 별도로 둔다).
 			head: [
 				{ tag: 'script', attrs: { src: '/scripts/mermaid-zoom.js', defer: true } },
-				// [2026-09-14] 모바일에서 왼쪽 가장자리 스와이프로 사이드바 popover 열기/닫기(플러그인 대체 — 위 plugins 주석)
-				{ tag: 'script', attrs: { src: '/scripts/sidebar-swipe.js', defer: true } },
 				// [2026-09-21 사용자 결정] GFM 각주를 그 자리 다이얼로그로(docs-review 1-1 — 용어 풀이를 각주로 달기로 하면서)
 				{ tag: 'script', attrs: { src: '/scripts/footnote-popover.js', defer: true } },
 				// 퀴즈를 다 풀었을 때 결과 패널로 자동 스크롤되는 것을 막는다 - 방금 푼 문제의 해설이 화면 밖으로 밀려서
@@ -253,8 +252,6 @@ export default defineConfig({
 				starlightQuiz(),
 				// [2026-09-13 사용자] 각 페이지 원문을 `<slug>.md.txt`로 노출 — AI 에이전트가 읽는 용도(파일럿 결과는 보고 2번)
 				starlightMdTxt({ format: '.md.txt' }),
-				// [2026-09-14] starlight-sidebar-swipe 0.3.2는 Starlight 0.42의 popover 기반 모바일 사이드바와 안 맞아(빈 패널 — quad-site-tester 실측)
-				// 뺐다. 스와이프는 public/scripts/sidebar-swipe.js가 네이티브 popover(showPopover/hidePopover)로 연다.
 				starlightChangelogs(),
 				// [2026-09-13 코디네이터 추가] 다이어그램 확대 — docs/assets SVG(<img class="light-only/dark-only">)를 zoom 대상으로
 				// 자동으로 잡는다(rehype가 markdown의 <img>/<picture>를 감싼다). astro-mermaid 인라인 <svg>는 이 플러그인의

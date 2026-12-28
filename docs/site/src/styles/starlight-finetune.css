@@ -103,7 +103,7 @@ footer {
 }
 
 /* 탑바에 약간 블러 추가, 목차 nav 와 팝오버 사이드바도 포함 */
-header, mobile-starlight-toc>nav, sl-sidebar-pane[popover]:popover-open {
+header, mobile-starlight-toc>nav, sl-sidebar-pane[popover] {
     /* customCss는 Starlight의 @layer 밖이라 !important 없이도 이긴다 */
     background-color: color-mix(in srgb, color-mix(in srgb, var(--sl-color-bg-nav) 85%, transparent) 95%, #491919);
     &:is(:root[data-theme='light'] &) {

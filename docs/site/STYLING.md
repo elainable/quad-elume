@@ -43,7 +43,9 @@ import Default from '@astrojs/starlight/components/Sidebar.astro';
 // astro.config.mjs → starlight({ components: { Sidebar: './src/components/Sidebar.astro' } })
 ```
 
-오버라이드 가능한 컴포넌트 목록은 Starlight 문서 "Overrides Reference"(Header·Sidebar·PageFrame·TableOfContents·Pagination·ContentPanel·MarkdownContent 등 스무 개 남짓). 이미 다른 플러그인이 같은 컴포넌트를 바꾸고 있으면(지금은 sidebar-topics가 `Sidebar`; **[2026-09-27 정정]** 스와이프는 2026-09-14부터 플러그인이 아니라 `public/scripts/sidebar-swipe.js`가 네이티브 popover로 여는 클라이언트 스크립트라 컴포넌트 오버라이드를 쓰지 않는다 — `astro.config.mjs` 176~177행 주석) 그 플러그인의 컴포넌트를 감싸야 한다 — 그 경우는 플러그인이 제공하는 클래스(`.starlight-sidebar-topics`)를 쓰는 편이 낫다.
+오버라이드 가능한 컴포넌트 목록은 Starlight 문서 "Overrides Reference"(Header·Sidebar·PageFrame·TableOfContents·Pagination·ContentPanel·MarkdownContent 등 스무 개 남짓). 이미 다른 플러그인이 같은 컴포넌트를 바꾸고 있으면(지금은 sidebar-topics가 `Sidebar`) 그 플러그인의 컴포넌트를 감싸야 한다 — 그 경우는 플러그인이 제공하는 클래스(`.starlight-sidebar-topics`)를 쓰는 편이 낫다.
+
+지금 덮어쓴 컴포넌트는 셋이다: `SiteTitle`(탑바의 로고·버전·구역 링크), `Footer`(라이선스 줄), `PageFrame`(사이드바가 옆에 붙는 너비를 64rem으로, 그 아래에서는 서랍). `PageFrame`은 Starlight 원본을 통째로 복사해 고친 것이라 Starlight를 올릴 때 원본과 맞춰 본다(고친 줄은 `quad:` 표시). 사이드바와 목차가 옆에 붙는 너비에 딸린 스타일은 `src/styles/starlight-breakpoints.css`.
 
 ## 확인
 
