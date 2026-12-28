@@ -382,7 +382,7 @@ slot:Single(selected, nil, { OwnsElements = false })
 -- selected:Set(other) now unparents the previous element instead of destroying it
 ```
 
-### 4.4 Modal / overlay recipe (same shape as `how-to/09`)
+### 4.4 Modal / overlay recipe (same shape as `how-to/09-overlays`)
 
 Default: keep the instance and toggle `Visible`; the open flag lives in a `Source` **outside** the component,
 the children come in as a `Slot` (`props.Children or q.None` in the numeric position).

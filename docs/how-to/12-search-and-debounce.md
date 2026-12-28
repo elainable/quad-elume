@@ -189,7 +189,7 @@ closePanel()
 | `q.Debounce` | 아무것도 내보내지 않음 | 검색, 입력 검증처럼 끝난 뒤의 값만 필요할 때 |
 | `q.Throttle` | `Time`마다 한 번 | 스크롤, 드래그처럼 도중에도 따라가야 할 때 |
 
-스크롤에 붙이는 예는 [03장 5절](./03-long-lists-and-windowing.md#5-스크롤-이벤트-폭주-누그러뜨리기--throttle)에 있습니다. 여기서는 버튼 연타를 막아 봅니다. `Trailing = false`를 주면 첫 번만 받고, `Time`이 지날 때까지 나머지는 버립니다.
+스크롤에 붙이는 예는 [수천 줄짜리 목록 만들기 3절](./03-long-lists-and-windowing.md#3-스크롤을-덜-자주-따라가기)에 있습니다. 여기서는 버튼 연타를 막아 봅니다. `Trailing = false`를 주면 첫 번만 받고, `Time`이 지날 때까지 나머지는 버립니다.
 
 ```luau
 const clicks = q.Source(0)

@@ -1,42 +1,35 @@
 ---
-title: "04. RemoteEvent와 엔진 입력을 상태로 브릿징하기"
-description: "RemoteEvent와 엔진 입력 신호를 Source로 브릿징해 UI에 선언적으로 반영하는 법을 설명합니다"
+title: "04. 서버와 입력을 화면에 잇기"
+description: "RemoteEvent로 온 값, 키 입력, 마우스 움직임을 Source에 넣어 화면이 따라가게 합니다. 원소가 있는 동안만 듣는 법과, 끌었다 놓으면 제자리로 돌아오는 카드를 다룹니다"
 ---
-# [실전 레시피] 04. RemoteEvent와 엔진 입력을 상태로 브릿징하기
+# [실전 레시피] 04. 서버와 입력을 화면에 잇기
 
-> **대상 독자**: 서버 이벤트·입력·프레임 신호를 UI 상태로 들여오려는 개발자  
-> **다루는 개념**: `Source`, `Store`, `Effect`, `OnDestroyed`, 단방향 데이터 흐름
-
----
-
-## 1. 해결하려는 문제
-
-UI는 혼자 있지 않습니다 — 서버의 `RemoteEvent`, `UserInputService`의 하드웨어
-입력, `RunService`의 프레임 신호가 전부 UI에 닿습니다. 명령형으로 짜면 리스너
-안에서 직접 Frame 위치를 바꾸고 Text를 대입하다가 상태 동기화가 깨집니다.
-
-quad에서 권장하는 모양은 하나입니다 — **외부 신호는 `Source`로 밀어넣고, UI는
-그 상태만 선언적으로 구독**합니다(`Source`의 전체 표면은
-[레퍼런스: `Source`](../reference/core/02-source.md)에 있습니다).
+> **대상 독자**: 서버가 보낸 값이나 키보드, 마우스 입력을 화면에 반영하려는 개발자  
+> **다루는 개념**: 바깥 신호를 `Source`에 넣기, `q.Effect`로 연결 끊기, `q.Out`과 `q.Animate`를 같이 쓰기
 
 ```luau
--- 01장의 설정 모듈: quad_base에 quad_roblox를 설치하고 타입을 다시 내보낸다(시작하기 01 참고)
+-- 시작하기 13장의 설정 모듈
 const q = require("@game/ReplicatedStorage/Client/UI/Quad")
 ```
 
 ---
 
-## 2. RemoteEvent 브릿징
+## 1. 바깥 신호는 `Source`에 넣습니다
 
-상태 레이어와 UI 레이어를 파일로 나눕니다. 상태 레이어는 `Source:Set`만
-합니다.
+서버의 `RemoteEvent`, `UserInputService`의 키 입력, 마우스 움직임은 모두 quad 밖에서 옵니다. 이벤트를 듣는 함수 안에서 라벨의 글자나 Frame의 위치를 직접 바꾸면, 화면을 바꾸는 곳이 여기저기 흩어집니다.
 
-`q.Store`는 [시작하기 17](../getting-started/17-store.md)에서 봤습니다 — 이름 붙은 `Source`들을 한 테이블에 담는 묶음이고, 전체 표면은 [레퍼런스: `Store`](../reference/core/04-store.md)에 있습니다.
+이 장의 예제는 모두 같은 모양입니다. 이벤트를 듣는 함수는 `Source`에 값을 넣기만 합니다. 화면은 그 `Source`를 따라갑니다.
+
+---
+
+## 2. 서버가 보낸 값
+
+서버가 골드와 레벨을 `ProfileUpdated`로 보냅니다. 받는 파일과 그리는 파일을 나눕니다.
 
 ```luau
--- PlayerProfileState.luau (상태 레이어)
+-- PlayerProfileState.luau
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
-const q = require("@game/ReplicatedStorage/Client/UI/Quad") -- 01장의 설정 모듈
+const q = require("@game/ReplicatedStorage/Client/UI/Quad")
 
 const ProfileStore = q.Store({
     Gold = q.Source(0),
@@ -57,11 +50,11 @@ end)
 return ProfileStore
 ```
 
-UI 레이어는 `RemoteEvent`의 존재를 모릅니다.
+받는 파일은 [`Store`](../getting-started/17-store.md)를 만들고, 값이 오면 `:Set`으로 넣습니다.
 
 ```luau
--- GoldDisplay.luau (UI 레이어)
-const q = require("@game/ReplicatedStorage/Client/UI/Quad") -- 01장의 설정 모듈
+-- GoldDisplay.luau
+const q = require("@game/ReplicatedStorage/Client/UI/Quad")
 const ProfileStore = require("./PlayerProfileState")
 
 local function withCommas(n: number): string
@@ -74,8 +67,6 @@ local function withCommas(n: number): string
 end
 
 local function GoldDisplay()
-    -- 파생 상태는 props 테이블 밖에서(함수 인자 테이블 안의 인라인 :Compute는
-    -- 에디터 타입 검사에서 무주석 콜백 파라미터를 못 푼다)
     const goldText: q.State<string> = ProfileStore.Gold:Compute(function(gold)
         return `보유 골드: {withCommas(gold:Get())} G`
     end)
@@ -88,23 +79,21 @@ local function GoldDisplay()
 end
 ```
 
-> **글꼴은 `FontFace`가 현행 API입니다.** 옛 `Font = Enum.Font.GothamBold`도
-> 타입 표면에 남겨 두어 타입 검사를 통과하지만 엔진이 `Hidden`으로 표시한 레거시입니다(필드에
-> `-- @deprecated` 주석) — quad 2.x 이식 중에만 쓰세요.
+그리는 파일은 `ProfileStore`만 봅니다. `RemoteEvent`를 직접 듣지 않습니다. 서버가 아무것도 보내지 않아도 `ProfileStore.Gold:Set(1500)`을 부르면 화면을 확인할 수 있습니다.
 
-> ⚠️ `:Compute` 콜백의 첫 인자는 **값이 아니라 State 핸들**입니다 —
-> `gold:Get()`으로 꺼내야 하고, 꺼낸 값은 그냥 `number`입니다. 숫자에
-> `:gsub` 같은 문자열 메소드를 바로 부를 수 없습니다.
+### 서버가 값을 되돌려 줄 때
 
-:::caution
-**서버가 값을 되돌려주는 왕복 흐름에서는 `Set`이 같은 값에도 전파된다는 것을 잊지 마세요.** 입력 → `q.Out` → Store → 검증 Compute → `Debounce` → `FireServer`로 보내고 서버가 정규화한 값을 `OnClientEvent`로 되돌려 위처럼 무조건 `Store.X:Set(v)`하면, 되돌아온 값이 지금 값과 같아도 `Set`은 전파되므로([State 레퍼런스](../reference/core/02-source.md)) Debounce가 다시 열리고 값이 `Time`마다 영원히 재전송됩니다. 되돌아온 값은 `Store.X:SetIfChanged(v)`로 넣거나(같은 값이면 아무것도 하지 않습니다 — [`source:SetIfChanged(v)`](../reference/core/02-source.md#sourcesetifchangedv)), 전송을 "사용자 입력이 바꿨을 때"에만 묶으세요.
-:::
+화면에서 바꾼 값을 서버로 보내고, 서버가 고친 값을 다시 돌려주는 흐름이 있습니다. 이때 돌아온 값은 [`:SetIfChanged`](../reference/core/02-source.md#sourcesetifchangedv)로 넣습니다.
+
+`:Set`은 같은 값을 넣어도 따라가는 쪽에 알립니다. 값이 바뀌면 서버로 보내게 해 두었다면, 돌아온 값이 다시 서버로 나가고 그것이 또 돌아옵니다. 이것이 끝없이 되풀이됩니다. `:SetIfChanged`는 같은 값이면 아무것도 하지 않습니다.
+
+테이블은 내용이 같아도 받을 때마다 새 테이블이라 `:SetIfChanged`로 걸러지지 않습니다. 그런 값은 사용자가 화면에서 바꿨을 때만 서버로 보내게 합니다.
 
 ---
 
-## 3. 하드웨어 입력 브릿징
+## 3. 키 입력
 
-`Tab` 키로 인벤토리를 여닫는 예시입니다.
+`Tab` 키로 인벤토리를 여닫습니다.
 
 ```luau
 const UserInputService = game:GetService("UserInputService")
@@ -130,7 +119,7 @@ local function InventoryModal()
 
         q.Elem "TextButton" {
             Text = "X",
-            MouseButton1Click = function()
+            Activated = function()
                 isInventoryOpen:Set(false)
             end,
         },
@@ -138,45 +127,13 @@ local function InventoryModal()
 end
 ```
 
-### 끌어다 놓으면 제자리로 돌아가는 카드
-
-엔진이 직접 프로퍼티를 바꾸는 입력(`UIDragDetector`의 드래그)과 애니메이션을 한 프로퍼티에 같이 걸 때는
-**원천을 둘로 가릅니다.** 드래그 중 위치는 `q.Out`으로 받아 읽기만 하고, 놓은 뒤 돌아갈 목표는 애니메이션이
-걸린 **다른** `Source`에 둡니다(같은 `Source`에 둘 다 걸면 트윈 중간값이 `q.Out`으로 되쓰여 애니메이션이 첫
-프레임에 멈춥니다 — [`q.Out`](../reference/roblox/05-onchange.md)의 주의).
-
-```luau continue
-const HOME = UDim2.fromScale(0.5, 0.5)
-const home = q.Source(HOME)        -- 놓으면 돌아갈 목표 — 애니메이션이 걸린 원천
-const dragged = q.Source(HOME)     -- 드래그 중 위치 — 읽기 전용으로 받아 둠
-
-const card = q.Elem "Frame" {
-    Size = UDim2.fromOffset(120, 160),
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = home:Apply(q.Animate { Time = 0.25, Dedup = false }),
-    q.Out "Frame" "Position" (dragged),
-
-    q.Elem "UIDragDetector" {
-        DragEnd = function()
-            home:Set(HOME) -- 같은 목표로 다시 — Dedup = false라 매번 돌아간다
-        end,
-    },
-}
-```
-
-**`Dedup = false`가 핵심입니다.** `home`은 늘 같은 `HOME`을 들고 있으므로, 놓을 때의 `home:Set(HOME)`은
-그 자리에 기록된 목표와 같은 값입니다. 기본값(`Dedup` 켜짐)이면 quad는 "이미 그 목표"로 보고 건너뛰는데,
-실제 프로퍼티는 드래그로 엔진이 옮겨 놓은 뒤라 카드가 제자리로 돌아오지 않습니다 — `Dedup`은 기록된 목표만
-보고 실제 프로퍼티 값은 읽지 않기 때문입니다([Tween 레퍼런스](../reference/roblox/06-tween-animate.md)의
-`Dedup` 절). 이 동작은 mock에서 엔진의 드래그 쓰기를 대입 한 번으로 흉내 내 확인했고, 실기기 드래그로는 확인하지 않았습니다.
+키를 듣는 함수는 `isInventoryOpen`을 뒤집기만 합니다. 창의 `Visible`이 그 값을 따라갑니다. 닫기 버튼도 같은 `Source`에 `false`를 넣습니다. 값을 넣는 곳이 둘이어도 화면을 바꾸는 곳은 하나입니다.
 
 ---
 
-## 4. 컴포넌트 수명에 리스너 묶기
+## 4. 원소가 있는 동안만 듣기
 
-컴포넌트가 살아 있는 동안에만 엔진 신호를 듣고 싶다면, 연결을 `q.Effect`
-안에서 만들고 **cleanup 함수로 돌려주면** 됩니다. quad가 그 `Effect`를
-인스턴스 수명에 묶고, 인스턴스가 파괴될 때 cleanup을 부릅니다.
+2절과 3절에는 연결을 끊는 코드가 없습니다. 화면에 조준점이 떠 있는 동안에만 마우스를 듣고 싶다면, 연결을 [`q.Effect`](../getting-started/08-observer-effect.md) 안에서 만들고 끊는 함수를 돌려줍니다.
 
 ```luau continue
 local function CrosshairOverlay()
@@ -190,7 +147,7 @@ local function CrosshairOverlay()
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
 
-        -- 숫자 키 자리에 둔다 — 마운트 시 연결, 파괴 시 해제
+        -- 여기서 연결하고, 원소가 파괴될 때 끊는다
         q.Effect(function()
             const conn = UserInputService.InputChanged:Connect(function(input)
                 if input.UserInputType == Enum.UserInputType.MouseMovement then
@@ -211,76 +168,70 @@ local function CrosshairOverlay()
 end
 ```
 
-`Effect`의 cleanup 반환은 선택입니다 — 뒤처리할 게 없으면 아무것도 돌려주지
-않아도 됩니다. 구독 네 진입점과 cleanup 계약은
-[레퍼런스: `Observer` / `Effect`](../reference/core/05-observer-effect.md)에 있습니다.
+`q.Effect`를 Frame의 숫자 키 자리에 놓았습니다. Frame이 파괴되면 quad가 돌려받은 함수를 불러 연결을 끊습니다.
 
-뒤처리만 필요한 자리에는 생명주기 훅 슈가가 더 짧습니다(세 훅이 각각 언제 불리고
-무엇을 보장하지 않는지는 [레퍼런스: 생명주기 훅](../reference/sugar/04-lifecycle-hooks.md)).
-
-| 훅 | 언제 | 무엇을 받나 |
-|---|---|---|
-| `q.OnCreated<<I>>(fn)` | quad가 이 인스턴스에 무언가 하기 전 | 인스턴스 |
-| `q.OnRendered<<I>>(fn)` | 이 인스턴스의 처리가 끝난 뒤 | 인스턴스 |
-| `q.OnDestroyed(fn)` | 인스턴스가 파괴될 때 | — |
-
-```luau skip
-local function StatusPanel()
-    -- 컴포넌트를 만들 때 연결하고, 파괴될 때 끊는다
-    const conn = SomeSignal:Connect(function(...) --[[ … ]] end)
-
-    return q.Elem "Frame" {
-        -- 숫자 키 자리에 둔다 — 돌려주는 Effect이 이 인스턴스의 수명에 묶여야 파괴 때 돈다
-        q.OnDestroyed(function()
-            conn:Disconnect()
-        end),
-        -- …나머지 자식·프로퍼티…
-    }
-end
-```
-
-인스턴스 자체를 나중에 참조해야 하면 `q.Ref<<Frame?>>(nil)`을 숫자 키 자리에 두고
-`ref.Value`(또는 `ref:Unwrap()`)로 읽습니다. **초기값의 타입이 곧 `Ref`의
-타입**이라, `q.Ref(nil)`은 `Ref<nil>`이 되어 그 숫자 키 자리에서 거부됩니다 —
-타입 인자로 요소 타입을 명시하세요. `Ref` 계열 값도 문자 키가 아니라 숫자 키 자리에
-놓습니다.
+끊는 일만 필요하면 [`q.OnDestroyed`](../getting-started/09-lifecycle-hooks.md)가 더 짧습니다. 연결은 컴포넌트 함수 안에서 만들고, `q.OnDestroyed(function() conn:Disconnect() end)`를 숫자 키 자리에 놓습니다.
 
 ---
 
-## 5. 핵심 요약
+## 5. 끌었다 놓으면 돌아오는 카드
 
-1. **단방향 주입**: 엔진 리스너 안에서 UI 인스턴스를 직접 고치지 말고 항상
-   `Source:Set`으로 상태를 바꿉니다.
-2. **UI와 네트워크 디커플링**: 컴포넌트는 `Store`/`State`만 소비하게 두면
-   헤드리스 테스트가 쉬워집니다
-   ([확장 03. Studio 없이 테스트하기](../extend/03-testing-with-a-provider.md)).
-3. **수명 동기화**: 컴포넌트에 매달린 외부 연결은 `Effect`의 cleanup이나
-   `OnDestroyed`로 반드시 같이 정리합니다.
+카드를 끌다가 놓으면 제자리로 미끄러져 돌아옵니다. 끄는 동안에는 엔진의 `UIDragDetector`가 `Position`을 직접 바꾸고, 놓은 뒤에는 `q.Animate`가 `Position`을 움직입니다. 한 프로퍼티를 둘이 건드립니다.
+
+```luau continue
+const HOME = UDim2.fromScale(0.5, 0.5)
+const home = q.Source(HOME) -- 놓으면 돌아갈 자리
+const dragged = q.Source(HOME) -- 끄는 동안의 위치
+
+const card = q.Elem "Frame" {
+    Size = UDim2.fromOffset(120, 160),
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = home:Apply(q.Animate { Time = 0.25, Dedup = false }),
+    q.Out "Frame" "Position" (dragged),
+
+    q.Elem "UIDragDetector" {
+        DragEnd = function()
+            home:Set(HOME)
+        end,
+    },
+}
+```
+
+`Source`를 둘로 나눕니다.
+
+- `home`은 돌아갈 자리입니다. `q.Animate`를 붙여 `Position`에 꽂습니다.
+- `dragged`는 끄는 동안의 위치입니다. [`q.Out`](../getting-started/06-flowing-back.md)으로 받아 둡니다. 카드가 돌아오는 데는 쓰이지 않습니다. 끄는 동안의 위치를 다른 곳에서 쓰고 싶을 때 읽습니다.
+
+끄는 동안의 위치가 필요하다고 `home` 하나에 `q.Out`까지 걸면 안 됩니다. 돌아오는 도중의 위치가 `q.Out`으로 같은 `Source`에 다시 들어가서, 움직임이 첫 프레임에서 멈춥니다.
+
+`Dedup = false`도 필요합니다. `home`에는 늘 같은 `HOME`이 들어 있습니다. 놓을 때 `home:Set(HOME)`을 불러도 quad가 보기에는 목표가 그대로입니다. quad는 목표가 같으면 움직이지 않는데, 이때 보는 것은 지난번에 넘긴 목표이지 지금 화면의 위치가 아닙니다. `Dedup = false`를 주면 목표가 같아도 다시 움직입니다([레퍼런스: Tween과 Animate](../reference/roblox/06-tween-animate.md)).
+
+이 예제는 엔진이 `Position`을 바꾸는 것을 흉내 내어 확인했습니다. 실제 기기에서 끌어서 확인하지는 않았습니다.
 
 ---
 
 ## 이해 점검
 
 ```quiz
-# 외부 신호가 UI에 닿는 길
+# 서버에서 온 값을 그리는 파일
 
-`RemoteEvent`나 하드웨어 입력을 UI에 반영할 때 권장되는 모양은 무엇인가요?
+2절의 `GoldDisplay.luau`를 서버가 값을 보내지 않는 상태에서 확인하려면 무엇을 하면 되나요?
 
-- [x] 리스너 안에서는 `Source:Set`으로 상태만 바꾸고, UI는 그 상태를 선언적으로 구독합니다
-- [ ] 리스너 안에서 Frame 위치나 Text를 직접 고쳐 화면을 즉시 맞춥니다
-- [ ] UI 컴포넌트가 `RemoteEvent`를 직접 구독해 값을 받아 씁니다
+- [x] `ProfileStore.Gold:Set(1500)`을 부릅니다. 그리는 파일은 `ProfileStore`만 봅니다
+- [ ] `ProfileUpdated`를 클라이언트에서 직접 발사합니다
+- [ ] `GoldDisplay` 안에 `OnClientEvent` 연결을 하나 더 만듭니다
 
-명령형으로 리스너 안에서 인스턴스를 고치면 상태 동기화가 깨집니다. 상태 레이어와 UI 레이어를 파일로 갈라 두면 UI 레이어는 `RemoteEvent`의 존재를 모르고, 그래서 헤드리스 검증도 쉬워집니다.
+이벤트를 듣는 곳과 그리는 곳을 나눠 두었기 때문에, 그리는 쪽은 `Source`에 값만 들어오면 됩니다.
 ```
 
 ```quiz
-# 컴포넌트 수명에 연결 묶기
+# 놓아도 돌아오지 않는 카드
 
-컴포넌트가 살아 있는 동안에만 엔진 신호를 듣게 하려면 어떻게 하나요?
+5절에서 `Dedup = false`를 빼면 카드를 놓아도 제자리로 돌아오지 않습니다. 까닭은 무엇인가요?
 
-- [x] `q.Effect` 안에서 연결을 만들고 해제 함수를 돌려준 뒤, 그 `Effect`를 숫자 키 자리에 놓습니다
-- [ ] `q.Effect`는 cleanup 함수를 반드시 돌려줘야 하므로 뒤처리할 것이 없어도 빈 함수를 돌려줍니다
-- [ ] `q.OnDestroyed(fn)`은 문자 키에 놓아야 인스턴스 수명에 묶입니다
+- [x] `home`의 값이 늘 `HOME`이라, quad가 목표가 그대로라고 보고 움직이지 않습니다. 화면의 실제 위치는 보지 않습니다
+- [ ] `q.Out`이 `home`의 값을 끄는 동안의 위치로 바꿔 놓았기 때문입니다
+- [ ] `UIDragDetector`가 놓은 뒤에도 `Position`을 붙잡고 있기 때문입니다
 
-숫자 키 자리에 두면 quad가 그 `Effect`를 인스턴스 수명에 묶고 파괴될 때 cleanup을 부릅니다. cleanup 반환은 선택이고, 뒤처리만 필요한 자리에 더 짧은 `q.OnDestroyed`도 같은 숫자 키 자리에 놓습니다.
+quad는 지난번에 넘긴 목표와 새 목표를 견줍니다. 엔진이 그사이에 프로퍼티를 옮겨 놓은 것은 알지 못합니다.
 ```

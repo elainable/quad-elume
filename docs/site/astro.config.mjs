@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mermaid from 'astro-mermaid';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 // [2026-09-13 사용자] 플러그인 여섯 + 다이어그램 확대(HUMAN_TODO 도식 항목 관련 사용자 후속 요청) — 각 훅 자리에 결정 배너를 남긴다.
 import starlightQuiz from 'starlight-quiz';
@@ -11,6 +11,30 @@ import starlightChangelogs, { makeChangelogsSidebarLinks } from 'starlight-chang
 import starlightSidebarTopicsPlugin from 'starlight-sidebar-topics';
 import starlightImageZoom from 'starlight-image-zoom';
 import inlineLuau from './src/plugins/inline-luau.mjs';
+
+// A track whose chapters are read in any order can hold a few that belong together. Those sit in a
+// subfolder, and the subfolder's `_group.md` gives the label the sidebar shows for it (Starlight would
+// show the folder name). Files starting with `_` are not pages, so the label file adds no empty page.
+function sidebarItems(directory) {
+	const root = fileURLToPath(new URL(`./src/content/docs/${directory}/`, import.meta.url));
+	const items = [];
+	for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+		if (entry.name.startsWith('_')) continue;
+		if (!entry.isDirectory()) {
+			items.push(`${directory}/${entry.name.replace(/\.mdx?$/, '')}`);
+			continue;
+		}
+
+		const labelFile = `${root}${entry.name}/_group.md`;
+		const title = existsSync(labelFile) && /^title:\s*"?(.+?)"?\s*$/m.exec(readFileSync(labelFile, 'utf8'));
+		items.push({
+			label: title ? title[1] : entry.name,
+			collapsed: true,
+			items: [{ autogenerate: { directory: `${directory}/${entry.name}` } }],
+		});
+	}
+	return items;
+}
 import { pluginCollapsibleSections, pluginCollapsibleSectionsTexts } from '@expressive-code/plugin-collapsible-sections';
 
 // The plugin ships English and German labels only.
@@ -26,6 +50,38 @@ const QUAD_VERSION = versionMatch[1];
 const changelogPath = fileURLToPath(new URL('../../CHANGELOG.md', import.meta.url));
 const CHANGELOG_VERSIONS = [...readFileSync(changelogPath, 'utf8').matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1]);
 if (CHANGELOG_VERSIONS.length === 0) throw new Error(`astro.config: no version headings in ${changelogPath}`);
+
+/**
+ * Builds the changelog sidebar's groups, one per major version, newest first.
+ * A group opens with the upgrade guide from the previous major (when docs/upgrade/to-<major>.md exists),
+ * then lists that major's releases. Only the newest major starts expanded.
+ */
+function changelogMajorGroups() {
+	// Bucket the releases by major, keeping the changelog's newest-first order
+	const byMajor = new Map();
+	for (const version of CHANGELOG_VERSIONS) {
+		const major = Number(version.split('.')[0]);
+		if (!byMajor.has(major)) byMajor.set(major, []);
+		byMajor.get(major).push(version);
+	}
+
+	const latest = CHANGELOG_VERSIONS[0];
+	return [...byMajor].map(([major, versions]) => {
+		const items = [];
+
+		// Upgrade guide first: it is what a reader arriving from the previous major needs
+		const guide = fileURLToPath(new URL(`../upgrade/to-${major}.md`, import.meta.url));
+		if (existsSync(guide)) items.push({ slug: `upgrade/to-${major}`, label: `${major - 1}.x에서 올라오기` });
+
+		for (const version of versions) {
+			items.push({
+				label: version === latest ? `${version} (최신)` : version,
+				link: `/changelog-versions/version/${version.replaceAll('.', '-')}/`,
+			});
+		}
+		return { label: `${major}.x`, collapsed: !versions.includes(latest), items };
+	});
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -74,6 +130,7 @@ export default defineConfig({
 				'./src/styles/starlight-themed-images.css',
 				'./src/styles/starlight-sidebar-topics-finetune.css',
 				'./src/styles/starlight-finetune.css',
+				'./src/styles/starlight-breakpoints.css', // 사이드바와 목차가 옆에 붙는 너비 - 메인이 관리
 				'./src/styles/starlight-mermaid-zoom.css',
 				'./src/styles/starlight-quiz-finetune.css',
 				'./src/styles/starlight-landing.css', // [2026-09-14] 랜딩 여백·FAQ summary 굵기 — 메인이 관리
@@ -92,13 +149,12 @@ export default defineConfig({
 			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/qwreey/quad' }],
 			// [2026-09-11 사용자] 헤더 로고 옆 현재 버전 배지(quad-base/pesde.toml을 빌드 시 읽음 — src/version.ts) → pesde 패키지 페이지 링크
-			components: { SiteTitle: './src/components/SiteTitle.astro' },
+			components: { SiteTitle: './src/components/SiteTitle.astro', Footer: './src/components/Footer.astro', PageFrame: './src/components/PageFrame.astro' },
+			routeMiddleware: './src/routeData.ts',
 			// [2026-09-13 코디네이터 지시] mermaid 다이어그램 클릭 확대(스크립트는 public/scripts/mermaid-zoom.js —
 			// astro-mermaid가 그리는 인라인 svg는 빌드 타임 rehype 변환(starlight-image-zoom)이 못 잡아서 별도로 둔다).
 			head: [
 				{ tag: 'script', attrs: { src: '/scripts/mermaid-zoom.js', defer: true } },
-				// [2026-09-14] 모바일에서 왼쪽 가장자리 스와이프로 사이드바 popover 열기/닫기(플러그인 대체 — 위 plugins 주석)
-				{ tag: 'script', attrs: { src: '/scripts/sidebar-swipe.js', defer: true } },
 				// [2026-09-21 사용자 결정] GFM 각주를 그 자리 다이얼로그로(docs-review 1-1 — 용어 풀이를 각주로 달기로 하면서)
 				{ tag: 'script', attrs: { src: '/scripts/footnote-popover.js', defer: true } },
 				// 퀴즈를 다 풀었을 때 결과 패널로 자동 스크롤되는 것을 막는다 - 방금 푼 문제의 해설이 화면 밖으로 밀려서
@@ -128,7 +184,7 @@ export default defineConfig({
 							items: [
 								{ label: 'Overview (왜 Quad인가)', collapsed: true, items: [{ autogenerate: { directory: 'overview' } }] },
 								{ label: 'Getting Started (시작하기)', collapsed: true, items: [{ autogenerate: { directory: 'getting-started' } }] },
-								{ label: 'How-To Guides (실전 가이드)', collapsed: true, items: [{ autogenerate: { directory: 'how-to' } }] },
+								{ label: 'How-To Guides (실전 가이드)', collapsed: true, items: sidebarItems('how-to') },
 							],
 						},
 						{
@@ -169,6 +225,7 @@ export default defineConfig({
 						{
 							id: 'changelog',
 							label: 'Changelog (변경 이력)',
+							attrs: { 'data-section': 'changelog' },
 							link: '/changelog-versions/',
 							items: [
 								// [2026-09-14 사용자] 전체 버전이 맨 위 — 버전이 쌓여도 아래로 묻히지 않게. 전문 미러(/changelog/) 링크는
@@ -177,10 +234,8 @@ export default defineConfig({
 								// 사이드바에서 사라진다 → CHANGELOG.md의 `## [x.y.z]` 헤딩을 설정 시점에 읽어 항목을 직접 만든다: 맨 위 '전체 버전',
 								// 그 다음 `<최신> (최신)`, 이어서 옛 버전들. 슬러그는 플러그인 규칙(점→하이픈)과 같다. 대괄호 없는 절(2.x)은 전체 버전에서.
 								...makeChangelogsSidebarLinks([{ type: 'all', base: 'changelog-versions', label: '전체 버전' }]),
-								...CHANGELOG_VERSIONS.map((v, i) => ({
-									label: i === 0 ? `${v} (최신)` : v,
-									link: `/changelog-versions/version/${v.replaceAll('.', '-')}/`,
-								})),
+								// 메이저마다 접히는 묶음 하나 - 그 메이저만 보는 사람에게 다른 메이저의 버전이 잡음이 되지 않게
+								...changelogMajorGroups(),
 							],
 						},
 					],
@@ -197,8 +252,6 @@ export default defineConfig({
 				starlightQuiz(),
 				// [2026-09-13 사용자] 각 페이지 원문을 `<slug>.md.txt`로 노출 — AI 에이전트가 읽는 용도(파일럿 결과는 보고 2번)
 				starlightMdTxt({ format: '.md.txt' }),
-				// [2026-09-14] starlight-sidebar-swipe 0.3.2는 Starlight 0.42의 popover 기반 모바일 사이드바와 안 맞아(빈 패널 — quad-site-tester 실측)
-				// 뺐다. 스와이프는 public/scripts/sidebar-swipe.js가 네이티브 popover(showPopover/hidePopover)로 연다.
 				starlightChangelogs(),
 				// [2026-09-13 코디네이터 추가] 다이어그램 확대 — docs/assets SVG(<img class="light-only/dark-only">)를 zoom 대상으로
 				// 자동으로 잡는다(rehype가 markdown의 <img>/<picture>를 감싼다). astro-mermaid 인라인 <svg>는 이 플러그인의

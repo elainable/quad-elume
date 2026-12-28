@@ -499,5 +499,5 @@ const box = q.Elem "TextBox" {
 
 - [Ref](../core/07-ref.md): `Handle`이 받는 `Ref`와 [`ref:Unwrap()`](../core/07-ref.md#refunwrap)
 - [Blocker](./06-blocker.md): 시간 대신 손으로 알림을 붙잡을 때
-- [네트워크·입력 브리지](../../how-to/04-network-and-input-bridge.md): 바깥 이벤트를 `Source`로 들여올 때
+- [서버와 입력을 화면에 잇기](../../how-to/04-network-and-input-bridge.md): 바깥 이벤트를 `Source`로 들여올 때
 - [2.x에서 옮겨오기](../../how-to/08-migrating-from-v1.md)

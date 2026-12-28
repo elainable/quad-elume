@@ -1,0 +1,68 @@
+/* 사이드바와 목차가 본문 옆에 붙는 너비를 Starlight 기본값보다 넓게 잡음 - 메인이 관리.
+   옆 칸이 붙는 순간 코드 블록이 718px에서 450~490px로 좁아져 가로 스크롤이 생기던 것을 막는다.
+
+   사이드바: 50rem -> 64rem (그 사이에서는 햄버거로 여는 서랍)
+   목차:     72rem -> 88rem (그 사이에서는 본문 위의 드롭다운)
+
+   Starlight는 이 너비들을 미디어 쿼리에 직접 적어 두어서 변수로 바꿀 수 없다. 그래서 두 구간에서
+   Starlight의 규칙을 좁은 화면의 값으로 되돌린다. 스크립트가 쥔 사이드바의 너비는
+   src/components/PageFrame.astro가 맡는다. */
+
+/* ---- 사이드바: 50rem 이상 64rem 미만에서는 아직 옆에 붙지 않음 ---- */
+@media (50rem <= width < 64rem) {
+    /* 본문이 사이드바 자리를 비워 두지 않음. Starlight의 이 규칙은 @layer 밖(쪽 머리의 style)이라 선택자를 한 단계 세게 적음 */
+    :root[data-has-sidebar] {
+        --sl-content-inline-start: 0rem;
+    }
+
+    /* 사이드바가 없는 만큼 남는 폭을 양옆으로 나눠 본문을 가운데에 둠 */
+    .content-panel > .sl-container {
+        margin-inline: auto;
+    }
+
+    /* 햄버거 버튼을 계속 보임 */
+    .sl-menu-button {
+        display: flex;
+    }
+}
+
+/* ---- 목차: 72rem 이상 88rem 미만에서는 아직 옆에 붙지 않음 ---- */
+@media (72rem <= width < 88rem) {
+    /* 위쪽 드롭다운 목차의 자리를 다시 잡음 */
+    :root {
+        --sl-mobile-toc-height: 3rem;
+    }
+    :root:root {
+        scroll-padding-top: calc(1.5rem + var(--sl-nav-height) + var(--sl-mobile-toc-height));
+    }
+
+    /* 드롭다운을 보이고 옆 칸의 목차를 숨김 */
+    .lg\:sl-hidden:has(> mobile-starlight-toc) {
+        display: block;
+    }
+    .right-sidebar-panel {
+        display: none;
+    }
+
+    /* 두 칸 배치를 한 칸으로 */
+    .lg\:sl-flex:has(> .main-pane) {
+        display: block;
+    }
+    .right-sidebar-container {
+        position: static;
+        margin-inline-start: 0;
+        width: auto;
+    }
+    .right-sidebar {
+        position: static;
+        border-inline-start: 0;
+        padding-top: 0;
+        width: auto;
+        height: auto;
+        overflow-y: visible;
+    }
+    [data-has-sidebar][data-has-toc] .main-pane {
+        --sl-content-margin-inline: auto;
+        width: 100%;
+    }
+}

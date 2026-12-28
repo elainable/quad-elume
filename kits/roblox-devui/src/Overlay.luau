@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Overlay - a popup layer for Combo / Menu / Tooltip / modal-ish popups (docs/how-to/09: one place at the screen
+	Overlay - a popup layer for Combo / Menu / Tooltip / modal-ish popups (docs/how-to/09-overlays: one place at the screen
 	root, opened from anywhere).
 
 	The app puts `overlay.Layer` into its ScreenGui (once, as a sibling of the windows). The layer is a full-screen,

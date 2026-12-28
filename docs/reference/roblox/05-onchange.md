@@ -197,7 +197,7 @@ Out: <C>(class: C & keyof<ModClassMap>) -> <K>(name: K & keyof<읽기 표면>) -
 - 엔진 값을 잘라 넣는 자리(최대 길이 등)에 쓰지 않습니다. 그 자리는 [`q.OnChange`](#qonchange-class-name-fn)에서 `src:Set`으로 넣습니다([시작하기 06장 2-2절](../../getting-started/06-flowing-back.md#2-2-고쳐서-넣을-때)).
 - 잘라 넣는 입력창에 넘친 글자가 남으면, 그 자리에 `q.Out`이나 `:SetIfChanged`를 쓰고 있지 않은지 봅니다.
 - [`q.Tween`](./06-tween-animate.md)이나 [`q.Animate`](./06-tween-animate.md)가 거는 프로퍼티에 걸지 않습니다. `q.Out`은 사람이 직접 바꾸는 프로퍼티(입력창의 `Text` 등)를 위한 것입니다.
-- 끌어서 옮긴 값과 놓은 뒤 제자리로 돌리는 애니메이션은 `Source`를 둘로 가릅니다. 끄는 동안은 `q.Out`으로 받고, 돌리는 애니메이션은 다른 `Source`에 걸고 `Dedup = false`를 줍니다([실전 레시피 04](../../how-to/04-network-and-input-bridge.md#끌어다-놓으면-제자리로-돌아가는-카드)).
+- 끌어서 옮긴 값과 놓은 뒤 제자리로 돌리는 애니메이션은 `Source`를 둘로 가릅니다. 끄는 동안은 `q.Out`으로 받고, 돌리는 애니메이션은 다른 `Source`에 걸고 `Dedup = false`를 줍니다([실전 레시피 04](../../how-to/04-network-and-input-bridge.md#5-끌었다-놓으면-돌아오는-카드)).
 
 **에러**
 

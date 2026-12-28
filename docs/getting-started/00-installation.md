@@ -15,7 +15,7 @@ description: "pesde와 Rojo로 Quad를 프로젝트에 깔고, 새 솔버 플래
 |---|---|---|---|
 | **1. pesde + Rojo** | Luau 패키지 매니저를 쓰는 프로젝트 | `pesde`, `rojo` | **제공 중** (4.1.0) |
 | **2. Wally + Rojo** | 이미 Wally를 쓰고 있는 프로젝트 | `wally`, `rojo` | 미제공 |
-| **3. Standalone `.rbxm`** | CLI 도구 없이 Studio만 쓰는 경우 | 없음 | 미제공 |
+| **3. 모델 파일 `quad.rbxmx`** | CLI 도구 없이 Studio만 쓰는 경우 | 없음 | **제공 중** ([3절](#3-모델-파일로-받기)) |
 
 ---
 
@@ -156,6 +156,49 @@ luau-lsp analyze \
   --sourcemap=sourcemap.json \
   <검사할 파일들>
 ```
+
+---
+
+## 3. 모델 파일로 받기
+
+pesde와 Rojo를 쓸 수 없을 때의 길입니다. 업데이트를 받으려면 파일을 새로 받아 바꿔 넣어야 하니, 도구를 쓸 수 있다면 2절의 방법을 권합니다.
+
+### 1단계: 파일 받기
+
+[GitHub Releases](https://github.com/qwreey/quad/releases)에서 받을 버전의 파일 셋을 받습니다.
+
+- `quad.rbxmx`: quad 패키지 전부가 든 모델입니다. 코드는 pesde로 받는 같은 버전과 같습니다.
+- `SHA256SUMS`: 모델 파일의 해시입니다.
+- `SHA256SUMS.asc`: 해시 파일의 서명입니다.
+
+### 2단계: 받은 파일 확인하기
+
+파일이 quad가 낸 그대로인지 확인합니다. 건너뛰어도 quad는 동작합니다.
+
+```sh
+curl -fsSL https://git.qwreey.moe/qwreey.gpg | gpg --import
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+`gpg --verify`가 `Good signature`를 내고, 그 아래 `Primary key fingerprint`가 아래와 같으면 서명이 맞습니다.
+
+```
+EB24 6184 254D 8E79 E7D9  5056 F796 91F6 1AB1 22A7
+```
+
+`sha256sum -c`가 `quad.rbxmx: OK`를 내면 파일이 맞습니다.
+
+함께 나올 수 있는 줄 둘은 문제가 아닙니다.
+
+- `Note: This key has expired!`: 서명에 쓰는 보조 키는 주기적으로 바뀝니다. 서명한 뒤에 그 키의 기한이 지났다는 뜻이고 서명은 유효합니다.
+- `WARNING: This key is not certified with a trusted signature!`: 받은 키를 직접 신뢰한다고 표시하지 않았다는 뜻입니다. 지문을 견줘 본 것으로 충분합니다.
+
+같은 키를 <https://github.com/qwreey.gpg>에서도 볼 수 있습니다.
+
+### 3단계: Studio에 넣기
+
+`quad.rbxmx`를 Studio의 `ReplicatedStorage`로 끌어다 놓습니다. `quad`라는 폴더가 생깁니다. 이 폴더의 이름을 `roblox_packages`로 바꿉니다. 그러면 이 문서의 예제가 쓰는 경로(`ReplicatedStorage/roblox_packages`)와 같아집니다.
 
 ---
 
