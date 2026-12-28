@@ -4,12 +4,11 @@ const Vector2 = require("./Vector2")
 const UDim = require("./UDim")
 const Instance = require("./Instance")
 const InstanceEvent = require("./InstanceEvent")
+const PipelineClip = require("./PipelineClip")
 
--- A turn around (cx, cy), clockwise radians
-export type Rotation = { cx: number, cy: number, angle: number }
-
--- A screen rectangle in pixels
-export type Rect = { x: number, y: number, w: number, h: number }
+export type Rotation = PipelineClip.Rotation
+export type Rect = PipelineClip.Rect
+export type Clip = PipelineClip.Clip
 
 -- One GuiObject as it shows this frame
 export type Placed = {
@@ -20,7 +19,7 @@ export type Placed = {
     w: number,
     h: number,
     -- the area its ClipsDescendants ancestors leave, nil when none
-    clip: Rect?,
+    clip: Clip?,
     -- the turns of its ancestors and itself, root first; shared, never changed
     rotations: { Rotation },
     -- its UIStroke child, if any
@@ -30,6 +29,8 @@ export type Placed = {
     -- set on the entry that draws a ScrollingFrame's bar over its children, to the way it scrolls;
     -- input grabs it instead of hovering it
     bar: ("Vertical" | "Horizontal")?,
+    -- true when that entry is the whole side the bar runs along, drawn as nothing; a press on it pages
+    track: boolean?,
 }
 
 -- The modifier children of one instance, the first of each class
@@ -44,17 +45,6 @@ type At = { x: number, y: number }
 
 const NO_ROTATIONS: { Rotation } = {}
 
-const function intersect(outer: Rect?, inner: Rect): Rect
-    if outer == nil then
-        return inner
-    end
-
-    const x = math.max(outer.x, inner.x)
-    const y = math.max(outer.y, inner.y)
-    const right = math.min(outer.x + outer.w, inner.x + inner.w)
-    const bottom = math.min(outer.y + outer.h, inner.y + inner.h)
-    return { x = x, y = y, w = math.max(right - x, 0), h = math.max(bottom - y, 0) }
-end
 
 const function zIndexOf(inst: Instance.Instance): number
     return inst.ZIndex or 1
@@ -178,9 +168,9 @@ const function arrange(children: { Instance.Instance }, box: Rect, list: Instanc
     return at
 end
 
-local place: (inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { Rotation }, out: { Placed }, at: At?) -> ()
+local place: (inst: Instance.Instance, parent: Rect, clip: Clip?, rotations: { Rotation }, out: { Placed }, at: At?) -> ()
 
-const function placeChildren(inst: Instance.Instance, box: Rect, clip: Rect?, rotations: { Rotation }, out: { Placed }, modifiers: Modifiers)
+const function placeChildren(inst: Instance.Instance, box: Rect, clip: Clip?, rotations: { Rotation }, out: { Placed }, modifiers: Modifiers)
     if modifiers.padding then
         box = pad(box, modifiers.padding)
     end
@@ -192,10 +182,18 @@ const function placeChildren(inst: Instance.Instance, box: Rect, clip: Rect?, ro
 end
 
 -- The bars of a ScrollingFrame, as entries drawn over its children
-const function placeBars(inst: Instance.Instance<"ScrollingFrame">, box: Rect, canvas: Rect, clip: Rect?, rotations: { Rotation }, out: { Placed })
+const function placeBars(inst: Instance.Instance<"ScrollingFrame">, box: Rect, canvas: Rect, clip: Clip?, rotations: { Rotation }, out: { Placed })
     const thickness = inst.ScrollBarThickness
     if thickness <= 0 then
         return
+    end
+
+    -- the tracks go under the bars, so a bar is hit first where they meet
+    if canvas.h > box.h then
+        table.insert(out, { inst = inst, x = box.x + box.w - thickness, y = box.y, w = thickness, h = box.h, clip = clip, rotations = rotations, bar = "Vertical" :: "Vertical", track = true })
+    end
+    if canvas.w > box.w then
+        table.insert(out, { inst = inst, x = box.x, y = box.y + box.h - thickness, w = box.w, h = thickness, clip = clip, rotations = rotations, bar = "Horizontal" :: "Horizontal", track = true })
     end
 
     if canvas.h > box.h then
@@ -211,7 +209,7 @@ const function placeBars(inst: Instance.Instance<"ScrollingFrame">, box: Rect, c
     end
 end
 
-function place(inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { Rotation }, out: { Placed }, at: At?)
+function place(inst: Instance.Instance, parent: Rect, clip: Clip?, rotations: { Rotation }, out: { Placed }, at: At?)
     if inst.ClassName == "ScreenGui" then
         const screenGui: Instance.Instance<"ScreenGui"> = inst
         if screenGui.Enabled then
@@ -251,7 +249,7 @@ function place(inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { 
     table.insert(out, { inst = inst, x = x, y = y, w = w, h = h, clip = clip, rotations = rotations, stroke = modifiers.stroke, content = content })
 
     if inst.ClassName ~= "ScrollingFrame" then
-        placeChildren(inst, box, if inst.ClipsDescendants then intersect(clip, box) else clip, rotations, out, modifiers)
+        placeChildren(inst, box, if inst.ClipsDescendants then PipelineClip.within(clip, box, rotations) else clip, rotations, out, modifiers)
         return
     end
 
@@ -262,7 +260,7 @@ function place(inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { 
     const scrollX = math.clamp(scrolling.CanvasPosition.X, 0, canvasW - w)
     const scrollY = math.clamp(scrolling.CanvasPosition.Y, 0, canvasH - h)
     const canvas: Rect = { x = x - scrollX, y = y - scrollY, w = canvasW, h = canvasH }
-    const inner = intersect(clip, box)
+    const inner = PipelineClip.within(clip, box, rotations)
 
     target.AbsoluteCanvasSize = Vector2.new(canvasW, canvasH)
     target.AbsoluteWindowSize = Vector2.new(w, h)

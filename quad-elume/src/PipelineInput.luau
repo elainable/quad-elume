@@ -4,6 +4,7 @@ const Vector2 = require("./Vector2")
 
 const Instance = require("./Instance")
 const InstanceEvent = require("./InstanceEvent")
+const PipelineClip = require("./PipelineClip")
 const PipelineLayout = require("./PipelineLayout")
 const PipelineTextBox = require("./PipelineTextBox")
 
@@ -39,21 +40,15 @@ const function inside(mx: number, my: number, x: number, y: number, w: number, h
     return mx >= x and mx < x + w and my >= y and my < y + h
 end
 
--- The mouse in the entry's own unrotated space, undoing the outermost turn first
+-- The mouse in the entry's own unrotated space
 const function unrotate(p: Placed, mx: number, my: number): (number, number)
-    for _, r in p.rotations do
-        const dx, dy = mx - r.cx, my - r.cy
-        const c, s = math.cos(-r.angle), math.sin(-r.angle)
-        mx, my = r.cx + dx * c - dy * s, r.cy + dx * s + dy * c
-    end
-    return mx, my
+    return PipelineClip.unrotate(p.rotations, mx, my)
 end
 
--- The box is checked unrotated, the clip on the screen
+-- The box is checked in its own unrotated space, the clip in the space of the frame that set it
 const function hits(p: Placed, mx: number, my: number): boolean
     const lx, ly = unrotate(p, mx, my)
-    const clip = p.clip
-    return inside(lx, ly, p.x, p.y, p.w, p.h) and (clip == nil or inside(mx, my, clip.x, clip.y, clip.w, clip.h))
+    return inside(lx, ly, p.x, p.y, p.w, p.h) and PipelineClip.contains(p.clip, mx, my)
 end
 
 const fire = InstanceEvent.fire
@@ -98,6 +93,36 @@ const function drag(held: Grab, mx: number, my: number)
     scrolling.CanvasPosition = if vertical then Vector2.new(position.X, value) else Vector2.new(value, position.Y)
 end
 
+const function page(track: Placed, mx: number, my: number)
+    const scrolling: Instance.Instance<"ScrollingFrame"> = track.inst :: any
+    if not scrolling.ScrollingEnabled then
+        return
+    end
+
+    const vertical = track.bar == "Vertical"
+    const canvas, window = scrolling.AbsoluteCanvasSize, scrolling.AbsoluteWindowSize
+    const length = if vertical then window.Y else window.X
+    const room = (if vertical then canvas.Y else canvas.X) - length
+    if room <= 0 then
+        return
+    end
+
+    -- where the bar is along the track, as layout drew it
+    const position = scrolling.CanvasPosition
+    const scroll = math.clamp(if vertical then position.Y else position.X, 0, room)
+    const barLength = length * length / (length + room)
+    const barStart = (length - barLength) * scroll / room
+    const at = along(track, mx, my) - (if vertical then track.y else track.x)
+
+    local value = scroll
+    if at < barStart then
+        value = math.max(scroll - length, 0)
+    elseif at >= barStart + barLength then
+        value = math.min(scroll + length, room)
+    end
+    scrolling.CanvasPosition = if vertical then Vector2.new(position.X, value) else Vector2.new(value, position.Y)
+end
+
 -- Fires this frame's mouse events on the laid out list
 return function(placed: { Placed })
     const mx, my = input.mouse()
@@ -110,13 +135,18 @@ return function(placed: { Placed })
     local button: Instance.Instance? = nil
     local textBox: Placed? = nil
     local bar: Placed? = nil
+    local track: Placed? = nil
     local blocked = false
     for i = #placed, 1, -1 do
         const p = placed[i]
         if p.bar then
             -- a bar is drawn over the frame's children, so it is hit before them
             if button == nil and not blocked and hits(p, mx, my) then
-                bar = p
+                if p.track then
+                    track = p
+                else
+                    bar = p
+                end
                 blocked = true
             end
         elseif hits(p, mx, my) then
@@ -182,6 +212,11 @@ return function(placed: { Placed })
 
             pressing[mouse.name] = nil
         end
+    end
+
+    -- a left press on a track beside the bar moves one frame's length toward the press
+    if input.mouse_pressed("left") and track then
+        page(track, mx, my)
     end
 
     -- a left press on a bar grabs it; it follows the mouse until the button goes up

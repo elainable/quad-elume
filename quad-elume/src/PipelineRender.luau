@@ -1,6 +1,7 @@
 const gfx = require("@elume/gfx")
 
 const Instance = require("./Instance")
+const PipelineClip = require("./PipelineClip")
 const PipelineLayout = require("./PipelineLayout")
 const PipelineRenderText = require("./PipelineRenderText")
 const PipelineTextBox = require("./PipelineTextBox")
@@ -8,15 +9,7 @@ const PipelineTextLayout = require("./PipelineTextLayout")
 const PipelineRenderImage = require("./PipelineRenderImage")
 
 type Placed = PipelineLayout.Placed
-type Rect = PipelineLayout.Rect
-
-const function setClip(rect: Rect?)
-    if rect then
-        gfx.clip(rect.x, rect.y, rect.w, rect.h)
-    else
-        gfx.clip()
-    end
-end
+type Clip = PipelineLayout.Clip
 
 -- A ScrollingFrame's bar, drawn over its children
 const function drawBar(p: Placed)
@@ -50,7 +43,9 @@ end
 
 const function drawPlaced(p: Placed)
     if p.bar then
-        drawBar(p)
+        if not p.track then
+            drawBar(p)
+        end
         return
     end
 
@@ -96,22 +91,18 @@ return function(root: Instance.Instance<"Window">, placed: { Placed })
     gfx.background(background.R, background.G, background.B)
 
     -- clips are shared by reference between siblings, so the same table needs no new gfx.clip
-    local clip: Rect? = nil
+    local clip: Clip? = nil
 
     for _, p in placed do
         if p.clip ~= clip then
             clip = p.clip
-            setClip(clip)
+            PipelineClip.set(clip)
         end
 
         const turned = #p.rotations > 0
         if turned then
             gfx.push()
-            for _, r in p.rotations do
-                gfx.translate(r.cx, r.cy)
-                gfx.rotate(r.angle)
-                gfx.translate(-r.cx, -r.cy)
-            end
+            PipelineClip.turn(p.rotations)
         end
 
         drawPlaced(p)

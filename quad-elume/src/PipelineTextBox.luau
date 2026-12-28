@@ -5,6 +5,7 @@ const time = require("@elume/time")
 
 const Instance = require("./Instance")
 const InstanceEvent = require("./InstanceEvent")
+const PipelineClip = require("./PipelineClip")
 const PipelineLayout = require("./PipelineLayout")
 const PipelineRenderText = require("./PipelineRenderText")
 const PipelineTextLayout = require("./PipelineTextLayout")
@@ -17,6 +18,8 @@ type Rect = PipelineLayout.Rect
 
 -- Seconds the caret stays on, then off
 const BLINK = 0.5
+-- Seconds within which presses on the same letter count as a double or triple click
+const MULTI_CLICK = 0.4
 
 -- The focused box and where its caret and selection are, kept between frames.
 -- Positions are bytes of Text: the caret sits before `cursor`, the selection runs from `anchor` to it.
@@ -27,6 +30,8 @@ local dragging = false
 local blinkFrom = 0
 -- the IME takes keys while it composes, and the key that ends a composition comes a frame later
 local composedLastFrame = false
+-- the last press, to count double and triple clicks
+local lastPress: { box: TextBox?, at: number, index: number, clicks: number } = { box = nil, at = -math.huge, index = 0, clicks = 0 }
 
 -- How far long one-line text in each box is slid left, in pixels
 const scrolls: { [TextBox]: number } = setmetatable({}, { __mode = "k" }) :: any
@@ -83,6 +88,19 @@ const function wordBefore(text: string, i: number): number
     return i
 end
 
+-- The run of letters, or of spaces, around the position
+const function wordAround(text: string, i: number): (number, number)
+    const spaces = isSpace(text, i) or (i > #text and i > 1 and isSpace(text, before(text, i)))
+    local from, to = i, i
+    while from > 1 and isSpace(text, before(text, from)) == spaces do
+        from = before(text, from)
+    end
+    while to <= #text and isSpace(text, to) == spaces do
+        to = after(text, to)
+    end
+    return from, to
+end
+
 const function wordAfter(text: string, i: number): number
     while i <= #text and isSpace(text, i) do
         i = after(text, i)
@@ -127,26 +145,6 @@ const function layoutOf(box: TextBox, text: string, p: Placed, caret: number?): 
     scrolls[box] = scroll
     line.x = area.x - scroll
     return layout
-end
-
-const function intersect(outer: Rect?, inner: Rect): Rect
-    if outer == nil then
-        return inner
-    end
-
-    const x = math.max(outer.x, inner.x)
-    const y = math.max(outer.y, inner.y)
-    const right = math.min(outer.x + outer.w, inner.x + inner.w)
-    const bottom = math.min(outer.y + outer.h, inner.y + inner.h)
-    return { x = x, y = y, w = math.max(right - x, 0), h = math.max(bottom - y, 0) }
-end
-
-const function setClip(rect: Rect?)
-    if rect then
-        gfx.clip(rect.x, rect.y, rect.w, rect.h)
-    else
-        gfx.clip()
-    end
 end
 
 -- The line the position is on; a position at the end of a line stays on it
@@ -374,9 +372,22 @@ function PipelineTextBox.press(p: Placed?, x: number, y: number)
         InstanceEvent.fire(box, "Focused")
     end
 
-    moveTo(indexAt(layoutOf(box, box.Text, p), x, y), extend)
-    dragging = true
-    blinkFrom = time.elapsed()
+    const index = indexAt(layoutOf(box, box.Text, p), x, y)
+    const now = time.elapsed()
+    const again = lastPress.box == box and now - lastPress.at <= MULTI_CLICK and index == lastPress.index and not extend
+    lastPress.box, lastPress.at, lastPress.index = box, now, index
+    lastPress.clicks = if again then lastPress.clicks % 3 + 1 else 1
+
+    -- one click puts the caret and can drag, two select the word, three select everything
+    if lastPress.clicks == 2 then
+        anchor, cursor = wordAround(box.Text, index)
+    elseif lastPress.clicks == 3 then
+        anchor, cursor = 1, #box.Text + 1
+    else
+        moveTo(index, extend)
+    end
+    dragging = lastPress.clicks == 1
+    blinkFrom = now
 end
 
 -- Every frame after the mouse: drags the selection, types and handles keys in the focused box.
@@ -460,10 +471,11 @@ function PipelineTextBox.draw(p: Placed, stroke: UIStroke?)
     const color = box.TextColor3
     const alpha = 1 - box.TextTransparency
 
-    -- slid text is cut at the box; gfx.clip is on the screen, so a turned box is left uncut
-    const clipped = scrolls[box] ~= nil and #p.rotations == 0
+    -- slid text is cut at the box, turned with it
+    const clipped = scrolls[box] ~= nil
     if clipped then
-        setClip(intersect(p.clip, areaOf(p)))
+        -- the render has turned the transform with the box already
+        PipelineClip.set(PipelineClip.within(p.clip, areaOf(p), p.rotations), p.rotations)
     end
 
     if isFocused and composition == "" and cursor ~= anchor then
@@ -494,7 +506,7 @@ function PipelineTextBox.draw(p: Placed, stroke: UIStroke?)
     end
 
     if clipped then
-        setClip(p.clip)
+        PipelineClip.set(p.clip, p.rotations)
     end
 end
 

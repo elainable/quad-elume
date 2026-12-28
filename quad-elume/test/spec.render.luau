@@ -331,4 +331,13 @@ do
 end
 
 print()
+print("=== 14. 돌린 ClipsDescendants - clip을 그 프레임의 회전 아래에서 건다 ===")
+do
+    const root = window(frame(40, { Rotation = 90, ClipsDescendants = true, frame(10) }))
+    const drawn = fake.render(root, "clip", "push", "pop", "rotate")
+    assert(drawn == "push\nrotate 1.5707963267948966\npop\npush\nrotate 1.5707963267948966\nclip 0 0 40 40\npop\npush\nrotate 1.5707963267948966\npop\nclip", drawn)
+    print("PASS")
+end
+
+print()
 print("=== ALL PASS ===")

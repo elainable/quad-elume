@@ -273,4 +273,34 @@ do
 end
 
 print()
+print("=== 9. 여러 번 누르기 - 두 번은 낱말, 세 번은 전부, 늦으면 다시 한 번 ===")
+do
+    const input = box({ Text = "hello big world" })
+    const root = window(input)
+    fake.now = 10
+    fake.click(root, 81, 25)
+    fake.click(root, 81, 25)
+    assert(input.SelectionStart == 7 and input.CursorPosition == 10, `the word: {input.SelectionStart} {input.CursorPosition}`)
+    fake.click(root, 81, 25)
+    assert(input.SelectionStart == 1 and input.CursorPosition == 16, "everything")
+
+    fake.now = 11
+    fake.click(root, 81, 25)
+    assert(input.SelectionStart == -1 and input.CursorPosition == 9, "too late counts as one click")
+    fake.now = 0
+    blur(root)
+    print("PASS")
+end
+
+print()
+print("=== 10. 돌린 TextBox - 밀린 글자도 돌린 칸에서 잘림 ===")
+do
+    const input = box({ Text = "abcdefghijklmnopqrstuvwxyz", Rotation = 90 })
+    const root = window(input)
+    const drawn = fake.render(root, "clip", "push", "pop")
+    assert(drawn == "push\nclip 0 0 200 50\nclip\npop", drawn)
+    print("PASS")
+end
+
+print()
 print("=== ALL PASS ===")

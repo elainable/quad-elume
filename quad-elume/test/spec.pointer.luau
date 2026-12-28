@@ -242,4 +242,41 @@ do
 end
 
 print()
+print("=== 11. ScrollingFrame 레일 - 바 위아래를 누르면 한 칸씩, 바 자신은 끌기 ===")
+do
+    const Vector2 = quad.Vector2
+    const scrolling = quad.Elem "ScrollingFrame" {
+        Size = UDim2.fromOffset(100, 100),
+        CanvasSize = UDim2.fromOffset(0, 400),
+        ScrollBarThickness = 10,
+        quad.Elem "TextButton" { Size = UDim2.fromOffset(100, 400), Activated = record("button") },
+    }
+    const root = quad.Elem "Window" { scrolling }
+
+    fake.click(root, 95, 80)
+    assert(scrolling.CanvasPosition == Vector2.new(0, 100), `a page down: {scrolling.CanvasPosition}`)
+    fake.click(root, 95, 5)
+    assert(scrolling.CanvasPosition == Vector2.new(0, 0), "a page up")
+    fake.click(root, 95, 10)
+    assert(scrolling.CanvasPosition == Vector2.new(0, 0), "a press on the bar does not page")
+    assert(take() == "", "the button under the track is not clicked")
+    print("PASS")
+end
+
+print()
+print("=== 12. 돌린 ClipsDescendants - 잘리는 곳도 같이 돈다 ===")
+do
+    const child = quad.Elem "Frame" { Size = UDim2.fromOffset(100, 100), MouseEnter = record("enter") }
+    -- a 100x20 bar turned upright around (50, 10): it covers x 40..60, y -40..60 on the screen
+    const root = quad.Elem "Window" {
+        quad.Elem "Frame" { Size = UDim2.fromOffset(100, 20), Rotation = 90, ClipsDescendants = true, child },
+    }
+    fake.frame(root, 20, 5)
+    assert(take() == "", "outside the turned clip")
+    fake.frame(root, 50, 50)
+    assert(take() == "enter 50 50", "inside it")
+    print("PASS")
+end
+
+print()
 print("=== ALL PASS ===")
