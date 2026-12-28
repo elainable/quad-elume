@@ -65,4 +65,28 @@ do
 end
 
 print()
+print("=== 6. Modifier와 Spread - 클래스가 붙은 묶음, Spread는 이벤트와 자식도 ===")
+do
+    const Big = quad.Modifier "TextLabel" { TextSize = 30, Text = "big" }
+    const label = quad.Elem "TextLabel" { Big, Text = "mine" }
+    assert(label.TextSize == 30 and label.Text == "mine", "the element's own key wins over the Modifier")
+
+    local clicked = false
+    const child = quad.Elem "Frame" {}
+    const Pressable = quad.Spread "TextButton" {
+        Text = "ok",
+        Activated = function()
+            clicked = true
+        end,
+        child,
+    }
+    const button = quad.Elem "TextButton" { Pressable }
+    assert(button.Text == "ok" and child.Parent == button, "a Spread puts its keys and children in")
+    button.Activated()
+    assert(clicked, "and its events")
+    assert(not pcall(quad.Modifier, "Nope"), "an unknown class")
+    print("PASS")
+end
+
+print()
 print("=== ALL PASS ===")

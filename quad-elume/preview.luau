@@ -1,12 +1,9 @@
 const QuadElume = require("./src")
-const UDim = require("./src/UDim")
-const UDim2 = require("./src/UDim2")
-const Color3 = require("./src/Color3")
-const ColorSequence = require("./src/ColorSequence")
 const Quad = require("./luau_packages/quad_base")
 const time = require("@elume/time")
 
 const q = Quad.NewModule():UseProvider(QuadElume.QuadElume)
+const UDim, UDim2, Color3, ColorSequence = q.UDim, q.UDim2, q.Color3, q.ColorSequence
 
 const Frame = q.Elem "Frame"
 const TextLabel = q.Elem "TextLabel"
@@ -24,158 +21,222 @@ const PANEL = Color3.fromRGB(35, 35, 42)
 const FIELD = Color3.fromRGB(24, 24, 30)
 const BORDER = Color3.fromRGB(70, 70, 85)
 const ACCENT = Color3.fromRGB(90, 140, 255)
+const GOLD = Color3.fromRGB(255, 190, 0)
 
-const function padding(pixels: number): any
+-- Styles: property bundles placed at a numeric key
+const Label = q.Modifier "TextLabel" {
+    Size = UDim2.new(1, 0, 0, 24),
+    BackgroundTransparency = 1,
+    TextColor3 = WHITE,
+    TextSize = 16,
+    TextXAlignment = "Left",
+}
+
+const ButtonStyle = q.Modifier "TextButton" {
+    Size = UDim2.new(1, 0, 0, 42),
+    BackgroundColor3 = ACCENT,
+    TextColor3 = WHITE,
+    TextSize = 16,
+    UICorner = 8,
+}
+
+const FieldStyle = q.Modifier "TextBox" {
+    BackgroundColor3 = FIELD,
+    TextColor3 = WHITE,
+    TextSize = 16,
+    TextXAlignment = "Left",
+    ClearTextOnFocus = false,
+    UICorner = 6,
+}
+
+const function Padding(pixels: number)
     const size = UDim.new(0, pixels)
     return UIPadding { PaddingTop = size, PaddingBottom = size, PaddingLeft = size, PaddingRight = size }
 end
 
-const function title(text: string): any
-    return TextLabel {
-        Size = UDim2.new(1, 0, 0, 24),
-        BackgroundTransparency = 1,
-        TextColor3 = WHITE,
-        TextSize = 18,
-        TextXAlignment = "Left",
-        Text = text,
+-- A bordered button; what goes inside comes from Children
+const function Button(props: { Text: string, Activated: () -> (), Children: any? })
+    return TextButton {
+        ButtonStyle,
+        UIStroke { Color = WHITE, Thickness = 2, Transparency = 0.6, ApplyStrokeMode = "Border" },
+        Text = props.Text,
+        Activated = props.Activated,
+        props.Children or q.None,
     }
 end
 
--- A card with a title and its children stacked under it
-const function panel(name: string, children: { any }): any
-    const props: { [any]: any } = {
-        Size = UDim2.fromOffset(240, 360),
+-- A bordered text box; the caller's Spread says what else the box has
+const function Field(props: { Height: number, Box: any })
+    return TextBox {
+        FieldStyle,
+        Size = UDim2.new(1, 0, 0, props.Height),
+        UIStroke { Color = BORDER, ApplyStrokeMode = "Border" },
+        Padding(8),
+        props.Box,
+    }
+end
+
+-- A card with a title, its children stacked under it
+const function Panel(props: { Title: string, Children: any })
+    return Frame {
+        Size = UDim2.fromOffset(240, 380),
         BackgroundColor3 = PANEL,
         UICorner = 12,
         UIStroke { Color = BORDER },
-        padding(16),
+        Padding(16),
         UIListLayout { Padding = UDim.new(0, 12) },
-        title(name),
+
+        TextLabel { Label, TextSize = 18, Text = props.Title },
+        props.Children,
     }
-    for _, child in children do
-        table.insert(props, child)
-    end
-    return Frame(props)
 end
 
--- Counter: text outlined by a UIStroke, a button with a border, a bar moved by Animate
-const count = q.Source(0)
-const countText = count:Compute(function(c)
-    return tostring(c:Get())
-end)
+-- The number turns gold from 10 on, and the bar springs to its last digit
+const function Counter(props: { Start: number? })
+    const count = q.Source(props.Start or 0)
 
-const counter = panel("카운터", {
-    TextLabel {
-        Size = UDim2.new(1, 0, 0, 120),
-        BackgroundTransparency = 1,
-        TextColor3 = WHITE,
-        TextScaled = true,
-        Text = countText,
-        UIStroke { Color = ACCENT, Thickness = 3 },
-    },
-    TextButton {
-        Size = UDim2.new(1, 0, 0, 42),
-        BackgroundColor3 = ACCENT,
-        TextColor3 = WHITE,
-        TextSize = 16,
-        UICorner = 8,
-        Text = "+ 1",
-        UIStroke { Color = WHITE, Thickness = 2, Transparency = 0.6, ApplyStrokeMode = "Border" },
-        UIGradient { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 120, 255)), Rotation = 30 },
-        Activated = function()
-            count:Set(count:Get() + 1)
-        end,
-    },
-    -- a bar that springs to the last digit of the count
-    Frame {
-        Size = UDim2.new(1, 0, 0, 8),
-        BackgroundColor3 = FIELD,
-        UICorner = 4,
-        Frame {
-            Size = count:Compute(function(c)
-                return UDim2.fromScale((c:Get() % 10 + 1) / 10, 1)
-            end):Apply(q.Animate { Time = 0.4, Style = "Back" }),
-            BackgroundColor3 = ACCENT,
-            UICorner = 4,
+    return Panel {
+        Title = "카운터",
+        Children = q.Slot {
+            TextLabel {
+                Label,
+                Size = UDim2.new(1, 0, 0, 120),
+                TextScaled = true,
+                TextXAlignment = "Center",
+                Text = count:Compute(function(c)
+                    return tostring(c:Get())
+                end),
+                TextColor3 = count:Compute(function(c)
+                    return if c:Get() >= 10 then GOLD else WHITE
+                end):Apply(q.Animate { Time = 0.3 }),
+                UIStroke { Color = ACCENT, Thickness = 3 },
+            },
+            Button {
+                Text = "+ 1",
+                Activated = function()
+                    count:Set(count:Get() + 1)
+                end,
+                Children = q.Slot {
+                    UIGradient { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 120, 255)), Rotation = 30 },
+                },
+            },
+            Frame {
+                Size = UDim2.new(1, 0, 0, 8),
+                BackgroundColor3 = FIELD,
+                UICorner = 4,
+                Frame {
+                    Size = count:Compute(function(c)
+                        return UDim2.fromScale((c:Get() % 10 + 1) / 10, 1)
+                    end):Apply(q.Animate { Time = 0.4, Style = "Back" }),
+                    BackgroundColor3 = ACCENT,
+                    UICorner = 4,
+                },
+            },
         },
-    },
-})
-
--- Input: a one-line box that greets, and a MultiLine memo
-const name = q.Source("")
-const greeting = name:Compute(function(n)
-    const value = n:Get()
-    return if value == "" then "이름을 입력해 보세요" else `안녕, {value}!`
-end)
-
-const function field(height: number, props: { [string]: any }): any
-    const all: { [any]: any } = {
-        Size = UDim2.new(1, 0, 0, height),
-        BackgroundColor3 = FIELD,
-        TextColor3 = WHITE,
-        TextSize = 16,
-        TextXAlignment = "Left",
-        ClearTextOnFocus = false,
-        UICorner = 6,
-        UIStroke { Color = BORDER, ApplyStrokeMode = "Border" },
-        padding(8),
     }
-    for key, value in props do
-        all[key] = value
-    end
-    return TextBox(all)
 end
 
-const form = panel("입력", {
-    field(36, {
-        PlaceholderText = "이름",
-        Text = name,
-        TextChanged = function(text: string)
-            name:Set(text)
-        end,
-    }),
-    TextLabel {
-        Size = UDim2.new(1, 0, 0, 24),
-        BackgroundTransparency = 1,
-        TextColor3 = MUTED,
-        TextSize = 14,
-        TextXAlignment = "Left",
-        Text = greeting,
-    },
-    field(180, {
-        PlaceholderText = "메모 (여러 줄)",
-        MultiLine = true,
-        TextWrapped = true,
-        TextYAlignment = "Top",
-    }),
+-- A name box that greets, and a MultiLine memo
+const function Form(props: { Name: any })
+    return Panel {
+        Title = "입력",
+        Children = q.Slot {
+            Field {
+                Height = 36,
+                Box = q.Spread "TextBox" {
+                    PlaceholderText = "이름",
+                    Text = props.Name,
+                    TextChanged = function(text: string)
+                        props.Name:Set(text)
+                    end,
+                },
+            },
+            TextLabel {
+                Label,
+                TextColor3 = MUTED,
+                TextSize = 14,
+                Text = props.Name:Compute(function(n)
+                    const name = n:Get()
+                    return if name == "" then "이름을 입력해 보세요" else `안녕, {name}!`
+                end),
+            },
+            Field {
+                Height = 180,
+                Box = q.Spread "TextBox" {
+                    PlaceholderText = "메모 (여러 줄)",
+                    MultiLine = true,
+                    TextWrapped = true,
+                    TextYAlignment = "Top",
+                },
+            },
+        },
+    }
+end
+
+-- Rows made from the Items list; clicking one puts it in the name, the button adds one
+const function Items(props: { Items: any, Name: any })
+    const rows = q.Slot():List(props.Items, function(ctx)
+        if ctx.Item == q.KeyGone then
+            return nil
+        end
+        if ctx.Prev then
+            return ctx.Prev
+        end
+        const item = ctx.Item
+        return TextButton {
+            Size = UDim2.new(1, -10, 0, 36),
+            BackgroundColor3 = PANEL,
+            TextColor3 = WHITE,
+            TextSize = 14,
+            TextXAlignment = "Left",
+            UICorner = 4,
+            Padding(8),
+            Text = item.Label,
+            Activated = function()
+                props.Name:Set(item.Label)
+            end,
+        }
+    end, function(item)
+        return item.Id
+    end)
+
+    return Panel {
+        Title = "목록",
+        Children = q.Slot {
+            ScrollingFrame {
+                Size = UDim2.new(1, 0, 1, -90),
+                BackgroundColor3 = FIELD,
+                CanvasSize = props.Items:Compute(function(i)
+                    return UDim2.fromOffset(0, #i:Get() * 40 + 8)
+                end),
+                ScrollBarThickness = 6,
+                ScrollBarImageColor3 = BORDER,
+                Padding(4),
+                UIListLayout { Padding = UDim.new(0, 4) },
+                rows,
+            },
+            Button {
+                Text = "항목 추가",
+                Activated = function()
+                    const items: { any } = props.Items:Get()
+                    const list = table.clone(items)
+                    const id = #list + 1
+                    table.insert(list, { Id = id, Label = `항목 {id}` })
+                    props.Items:Set(list)
+                end,
+            },
+        },
+    }
+end
+
+const starting = {}
+for i = 1, 20 do
+    table.insert(starting, { Id = i, Label = `항목 {i}` })
+end
+const app = q.Store({
+    Name = q.Source(""),
+    Items = q.Source(starting),
 })
-
--- List: thirty rows in a ScrollingFrame, laid out by UIListLayout; a click puts the row in the name
-const rows: { [any]: any } = {
-    Size = UDim2.new(1, 0, 1, -36),
-    BackgroundColor3 = FIELD,
-    CanvasSize = UDim2.fromOffset(0, 30 * 40 + 8),
-    ScrollBarThickness = 6,
-    ScrollBarImageColor3 = BORDER,
-    padding(4),
-    UIListLayout { Padding = UDim.new(0, 4) },
-}
-for i = 1, 30 do
-    table.insert(rows, TextButton {
-        Size = UDim2.new(1, -10, 0, 36),
-        BackgroundColor3 = PANEL,
-        TextColor3 = WHITE,
-        TextSize = 14,
-        TextXAlignment = "Left",
-        UICorner = 4,
-        Text = `  항목 {i}`,
-        Activated = function()
-            name:Set(`항목 {i}`)
-        end,
-    })
-end
-
-const list = panel("목록", { ScrollingFrame(rows) })
 
 const root = q.Elem "Window" {
     UIListLayout {
@@ -184,9 +245,9 @@ const root = q.Elem "Window" {
         HorizontalAlignment = "Center",
         VerticalAlignment = "Center",
     },
-    counter,
-    form,
-    list,
+    Counter {},
+    Form { Name = app.Name },
+    Items { Items = app.Items, Name = app.Name },
 }
 
 while true do
