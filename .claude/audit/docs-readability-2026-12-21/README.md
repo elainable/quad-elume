@@ -190,3 +190,52 @@ Observer: cannot bind an Observer from inside its own fn (…)
 - 중첩 `State`는 실행은 되지만 strict 타입은 한 겹만 받는다(`:: any`로 넘기거나 안쪽을 `:Compute`로 편다).
 - 폼을 비울 때 `Store`를 새로 만들지 말고 필드에 `:Set` 한다.
 - 인자를 검사하는 함수(`Slot:Add(nil)`, `q.Tag("")` 등)의 에러는 콜백 안에서도 그 줄을 가리킨다(Quadnomicon 11권에는 있음).
+
+### 실전 레시피 "타입 검사에서 막힐 때" 신설 (2026-12-23 결정, 12-28 작성)
+
+사용자: 08장 7절의 strict 표가 "2.x에서 옮기기와는 좀 너무 다른 내용 아닌가 … 이런건 다른 곳에 있어야하나". 새 장 `docs/how-to/13-type-check-troubleshooting.md`로 옮겨 하던 일별로 다시 짰다(원소를 만들 때, 타입 인자를 적어야 하는 곳, `State`를 주고받을 때, 진단이 뜨지 않는 곳). 08장 7절에는 2.x에서만 만나는 셋(옛 키 이름, 이벤트 함수의 `self`, `AttrKey` 문자 키)과 `Font` 메모만 남겼다. 옮기기 전 08장 전문은 `howto-cut/08-migrating-from-v1-section7.txt`. 10장을 다시 쓰며 갈 곳이 없던 타입 이야기 셋(섞은 테이블의 해법, `:Apply`의 연산자별 구멍, 겹친 `State`)도 여기 들어갔다.
+
+표의 열아홉 줄을 4.1.0·luau-lsp 1.70.1에서 다시 쟀다(sonnet 에이전트, 스크래치 `/tmp/strict-probe/`). 옛 표와 달라진 것:
+
+- 인자에 타입을 안 적은 `q.OnCreated(function(inst) … end)`는 "조용히 통과"가 아니다. 본문에서 `inst`를 쓰면 타입을 적은 경우와 같은 `*error-type*` 진단이 난다.
+- `State<Frame>`을 `State<Instance>` 자리에 넘길 때의 진단에 `is not exactly`라는 문구는 이제 없다. 수천 자짜리 한 줄이다.
+- `q.Store`의 처음 값은 `Source`로 적어야 한다. `q.Store({ Text = "" })`는 `store.Text`가 문자열이 된다.
+- 프로퍼티 자리에 바로 쓴 `:Compute`는 인자 타입을 안 적어도 함수 안쪽이 검사된다. 돌려주는 값이 프로퍼티 타입과 맞는지는 어떻게 적어도 보지 않는다. 받는 줄에 적은 타입이 함수의 반환과 맞는지도 보지 않는다(적은 대로 믿는다).
+- `:Compute` 결과가 검사를 받지 않는 구멍은 함수의 인자·반환 타입 주석으로 메워지지 않는다(받는 줄에 적어야 함). `:Apply`는 `Not`·`Indexed`·`Animate`·`Blocker`·`Debounce`·`Throttle`에 구멍이 있고 셈·비트 연산자와 `Alternative`에는 없다.
+
+새 장에 싣지 않은 것: 자식 배열을 `{ table.unpack(children) }`로 펴는 방법(슬롯의 처음 값으로 넘기는 쪽만 실음), `Slot:List` 진단의 세부(레퍼런스로 가리킴), 이벤트 함수 인자를 둘로만 줄이면 조용히 통과해 실행 때 한 칸 밀리는 것(08장 표에 남음).
+
+이 결과로 다시 볼 곳: 시작하기 13장의 "인자에도 타입을 적는다", how-to 03·04의 인라인 `:Compute` 서술, 08장 118줄 근처 "콜백 파라미터 주석이 사실상 필수".
+
+### 실전 레시피 03장을 다시 쓴 기록 (2026-12-28)
+
+제목을 "수천 줄짜리 목록 만들기"로 바꾸고 보이는 구간만 그리기를 앞으로 당겼다(만들 것, 보이는 구간만, `q.Throttle`, 확인과 한계, 다 그리는 목록의 `LayoutOrder`). 원문은 `howto-cut/03-long-lists-and-windowing.txt`.
+
+검토(sonnet)가 mock 실행으로 바로잡은 것 — 앞의 둘은 원문에도 있던 오류다:
+
+- 키 함수를 빼면 "전부 새로 만들어진다"가 아니다. 보이는 구간 안의 순번이 키가 되어 같은 원소가 다른 항목에 다시 쓰이고, 위치는 옮겨 가는데 글자는 처음 것이 남는다(스크롤 네 번에 새로 만든 줄 3·0·0·0, 글자가 틀린 줄 17·20·20·20).
+- 버리는 키(`q.KeyGone`)에서 `return nil, ud`로 둘째 값을 돌려주면 그 `UserData`가 `:List`가 사는 동안 남는다(레퍼런스 core/06 "하면 안 되는 것"). 03·07장과 확장 03의 예제를 `return nil`로 고쳤다. **09장 209줄에 같은 모양이 남아 있다**(그 장을 볼 때 같이, 252줄의 반환 타입 메모와 엮여 있음).
+- `ctx.Index`는 데이터의 번호가 아니라 이 슬롯 안에서의 자리다(초안에서 생긴 오류).
+- `q.Detach` 안내는 뺐다. 보이는 구간만 그리는 목록에서는 본 줄이 계속 쌓이고, 15장의 모양(`return q.Detach`)을 그대로 따르면 `UserData`가 없어 에러가 난다.
+
+재지 못한 것: 개발자 콘솔 Memory의 `Instances`가 개수인지(원문의 확인 방법 — 자식 수를 직접 찍는 것으로 바꿈), `CanvasPosition`이 한 프레임에 여러 번 바뀌는지. Studio에서 재 볼 것에 더한다.
+
+### 실전 레시피 04장을 다시 쓴 기록 (2026-12-28)
+
+제목을 "서버와 입력을 화면에 잇기"로 바꾸고 다섯 절로 다시 짰다(바깥 신호는 `Source`에, 서버가 보낸 값, 키 입력, 원소가 있는 동안만 듣기, 끌었다 놓으면 돌아오는 카드). 원문은 `howto-cut/04-network-and-input-bridge.txt`. 주의 상자에 있던 서버 왕복 함정은 소절로 풀었다.
+
+검토(sonnet, mock 실행)에서 바로잡은 것: "여는 길이 둘"(닫는 길이 둘이었다), "서버 없이 확인"(받는 모듈이 `WaitForChild`로 `RemoteEvent`를 기다리므로 "서버가 아무것도 보내지 않아도"가 맞다), `:SetIfChanged`가 테이블 값에는 듣지 않는다는 단서와 원문의 둘째 해법(사용자가 바꿨을 때만 보내기)을 되살림, `q.Effect`는 놓일 때가 아니라 만드는 자리에서 돈다, 목표를 견주는 것은 `q.Animate`가 아니라 프로퍼티 쪽이다, 5절의 `dragged`는 카드가 돌아오는 데 쓰이지 않는다.
+
+mock으로 확인된 것: `Dedup` 기본값이면 놓은 뒤 트윈이 0개, `false`면 1개. `Source`를 하나로 합치면 트윈의 첫 프레임 값이 새 목표가 되어 멈춘다.
+
+재지 못한 것: 3절의 `Tab`이 Roblox 기본 단축키(플레이어 목록)와 겹쳐 `gameProcessed`로 걸러지는지 — Studio에서 재 볼 것에 더한다. 컴포넌트 안에서 연결하고 `q.OnDestroyed`로 끊는 전체 예제는 이제 한 문단뿐이다(시작하기 09장이 가리키고 있음).
+
+### 실전 레시피 09장을 묶음 아래 두 글로 나눈 기록 (2026-12-28)
+
+사용자 결정: 한 장을 둘로 나누면 "순서 없이 골라 읽는" 실전 레시피에 앞뒤로 이어 읽는 두 장이 생기므로, 사이드바에 "모달과 토스트" 묶음을 두고 그 아래에 둔다(사용자: "How to 안에 모달과 토스트 가 있고 그 아래 두 문서가 있으면 모를까" → 빈 쪽으로 모양을 본 뒤 "그 모양으로 9장 나누자"). 묶음의 이름은 폴더의 `_group.md` 제목이고 `docs/site/astro.config.mjs`의 `sidebarItems`가 읽는다(주의점은 `rules/docs-site.md` 7번).
+
+- `docs/how-to/09-overlays/01-open.md` "모달과 토스트 띄우기"(원문 1~5절), `02-close.md` "팝업 닫기와 레이어"(원문 6~8절). 원문은 `howto-cut/09-overlays-modal-toast.txt`(45KB → 12KB + 16KB).
+- 걷은 것: 킷 둘(devui·material)의 내부 비교, 작업 메모, 체크리스트. 토스트 `:List`의 버리는 키는 `return nil`로 고쳤다.
+- 검토(sonnet)에서 되살린 것: 투명 버튼이 `UIListLayout` 안에서 한 줄로 끼는 주의, `PopupEntry`를 레이어에 올리는 방법, B 버튼은 `processed`를 보지 않는다, 죽은 호스트 뒤의 토스트는 에러 없이 안 뜬다, `QuadTypes`를 불러오는 줄.
+- `docs/`와 킷 README 어디에도 없게 된 것(자리는 사용자 결정): 자식 이름을 `InputSink`로 지으면 같은 이름의 엔진 프로퍼티와 겹친다, 좌표 계산 방식에서 열기 버튼을 다시 누르면 닫혔다가 다시 열릴 수 있다, 가려진 원소의 hover를 다시 가리는 방법(`GetGuiObjectsAtPosition`), 닫을 때 `content.Parent`까지 보는 까닭, `GetMouseLocation()`은 상단 인셋을 빼야 한다.
+- 재지 못한 것(Studio에서 재 볼 것에 더한다): Escape가 `processed = true`로 오는지(그러면 3절 예제는 아무것도 닫지 않는다 — Studio Play에서 Escape가 Roblox 메뉴를 여는 것은 `audit/studio/devui-upstream-2026-12-01/REPORT.md`에 실측), B 버튼의 `processed`, `InputObject.Position`과 `AbsolutePosition`이 같은 좌표인지, 화면을 만들고 같은 흐름에서 바로 없앤 뒤 다시 만들 때 `isDead`의 구멍.

@@ -292,4 +292,4 @@ const gated: q.State<number> = hp:Apply(blocker)
 print(q.isState(gated), gated:Get()) --> true 100
 ```
 
-**더 알고 싶다면** — [`state:Apply(factory)`](../core/03-state.md#stateapplyfactory), 스크롤 이벤트를 `Blocker`로 접는 예는 [실전 레시피 03](../../how-to/03-long-lists-and-windowing.md)
+**더 알고 싶다면** — [`state:Apply(factory)`](../core/03-state.md#stateapplyfactory), 스크롤 이벤트를 `q.Throttle`로 접는 예는 [실전 레시피 03](../../how-to/03-long-lists-and-windowing.md)

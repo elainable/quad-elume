@@ -1227,7 +1227,7 @@ indexer`; (b) `Param & { [AttrKey]: V }` 교집합은 평범한 배열 리터럴
 
 **quad 표면에서 걸리는 자리**(실측): [how-to 01 §4](../../docs/how-to/01-component-conventions.md#4-자식을-받는-컴포넌트에-타입-붙이기)의
 `Children: q.Slot<Instance>?`(`q.Slot<<TextLabel>>()`가 통과), [시작하기 11 §1](../../docs/getting-started/11-slot.md#1-자리-잡아-두기--qslot)의
-같은 모양, [how-to 09 §2](../../docs/how-to/09-overlays-modal-toast.md#2-열림을-상태로) `Modal`의 `Children`, `read Modifier: TextButtonModifier?`
+같은 모양, [모달과 토스트 띄우기 1절](../../docs/how-to/09-overlays/01-open.md#1-모달-열고-닫기) `Modal`의 `Children`, `read Modifier: TextButtonModifier?`
 (다른 클래스 `Modifier`가 통과), `read Ref: q.Ref<TextButton?>?`, `DebounceOptions`/`ThrottleOptions`의 `read Handle: Ref<GateHandle?>?`(**[2026-11-06]** `RefInMarker<GateHandle?>?`로 바뀌어 해소, 8.42). **[2026-11-08]** 문서 쪽 자리(how-to 01 §4·09 §2의 `Children`, how-to 01의 `Modifier`·`Ref`)도 마커(`SlotMarker`·`ModifierInto`·`RefInMarker`)로 바뀌어 닫혔다 — 마커는 옵셔널 자리에서도 검사된다(전체 감사 실측). 시작하기 11은 입문이라 전체형을 두고 캐비엇에 마커를 가리킨다.
 
 **대조**(정상 거부됨): 비옵셔널 자리, 직접 매개변수, `State<number>?`/`Source<number>?`(원인은 좁히지 않았다 — `Box2<T> = { read V: T }`처럼

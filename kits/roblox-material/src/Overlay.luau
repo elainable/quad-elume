@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Overlay: one layer for everything that floats above the app - menus, dialogs, snackbars, tooltips.
-	Follows docs/how-to/09 ("떠 있는 것 열고 닫기"): the layer is a screen-root Frame with a Slot; anything deep in
+	Follows docs/how-to/09-overlays: the layer is a screen-root Frame with a Slot; anything deep in
 	the tree opens something by holding the `Overlay` (or calling `Overlay.default()`), and each opened thing
 	is a fresh element added to the Slot and removed (destroyed) when closed.
 
@@ -83,7 +83,7 @@ Overlay.onEscape(fn) -> release    put an IN-TREE consumer of Escape / gamepad B
 	                        close on Escape - the modal / dismissible navigation drawers (Compose closes them on Escape).
 	                        `release()` is idempotent.
 
-	Open animation (docs/how-to/09): the scrim mounts fully transparent and fades in from its own PostRef -
+	Open animation (docs/how-to/09-overlays): the scrim mounts fully transparent and fades in from its own PostRef -
 	the first property write snaps, the second one tweens. Content is expected to do the same with
 	`handle`-independent hooks (`Util.postHook`) if it wants an enter motion; the overlay does not wrap or
 	transform content.

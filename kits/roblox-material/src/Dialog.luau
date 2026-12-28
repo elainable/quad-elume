@@ -1,6 +1,6 @@
 --!strict
 --[[
-	M3 basic dialog, opened through the kit Overlay (docs/how-to/09).
+	M3 basic dialog, opened through the kit Overlay (docs/how-to/09-overlays).
 
 	    local handle = Dialog.open({
 	        Icon = "rbxassetid://1",                       -- optional, 24 px, centers the headline

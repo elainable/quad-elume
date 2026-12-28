@@ -31,7 +31,7 @@
 	The toggle draws the `Icons` images "edit" / "calendar" (Material edit / date_range - Compose's DatePicker mode toggle
 	Icons.Filled.Edit / DateRange), or their text glyphs when either image is overridden away.
 
-	Motion (docs/how-to 09): the card is a CanvasGroup mounted snapped (transparent, scale .92) and animated in from a
+	Motion (docs/how-to/09-overlays): the card is a CanvasGroup mounted snapped (transparent, scale .92) and animated in from a
 	postHook: GroupTransparency 1 -> 0 and a UIScale .92 -> 1 over Short4 / Standard; `Handle.IsOpen` going false (OK /
 	Cancel / scrim) animates it back out while the Overlay keeps it mounted for its ExitTime (0.2 s), then
 	destroys it. Escape / gamepad B / scrim dismiss like Cancel (Overlay `DismissOnEscape`); the gamepad selection is

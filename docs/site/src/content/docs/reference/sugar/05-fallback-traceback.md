@@ -99,7 +99,7 @@ print(SafeRisky(3)) --> 값 3
 print(SafeRisky(-1)) --> 실패: negative
 ```
 
-**더 알고 싶다면** — [실전 레시피 09](/how-to/09-overlays-modal-toast/)의 에러 모달
+**더 알고 싶다면** — [모달과 토스트 띄우기 4절](/how-to/09-overlays/01-open/#4-에러를-모달로-보이기)
 
 ---
 

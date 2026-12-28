@@ -1,0 +1,26 @@
+---
+// Every page ends with the license line: a reader who lands on any page can tell how freely quad may be used.
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const LICENSE_URL = 'https://github.com/qwreey/quad/blob/main/LICENSE';
+---
+
+<Default><slot /></Default>
+<p class="license-line">
+	quad and its documentation are released under the <a href={LICENSE_URL}>MIT License</a>.
+</p>
+
+<style>
+	.license-line {
+		margin: 2rem 0 0;
+		text-align: center;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+	.license-line a {
+		color: inherit;
+	}
+	.license-line a:hover {
+		color: var(--sl-color-white);
+	}
+</style>
