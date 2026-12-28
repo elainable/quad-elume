@@ -24,6 +24,8 @@ export type Placed = {
     rotations: { Rotation },
     -- its UIStroke child, if any
     stroke: Instance.Instance<"UIStroke">?,
+    -- its UIGradient child, if any
+    gradient: Instance.Instance<"UIGradient">?,
     -- the box inside its UIPadding, where text goes; nil without one
     content: Rect?,
     -- set on the entry that draws a ScrollingFrame's bar over its children, to the way it scrolls;
@@ -38,10 +40,13 @@ type Modifiers = {
     padding: Instance.Instance<"UIPadding">?,
     list: Instance.Instance<"UIListLayout">?,
     stroke: Instance.Instance<"UIStroke">?,
+    grid: Instance.Instance<"UIGridLayout">?,
+    gradient: Instance.Instance<"UIGradient">?,
 }
 
--- A top left that a UIListLayout picked, replacing Position and AnchorPoint
-type At = { x: number, y: number }
+-- A top left that a UIListLayout or UIGridLayout picked, replacing Position and AnchorPoint;
+-- a grid picks the size too
+type At = { x: number, y: number, w: number?, h: number? }
 
 const NO_ROTATIONS: { Rotation } = {}
 
@@ -90,6 +95,10 @@ const function modifiersOf(inst: Instance.Instance): Modifiers
             found.list = child
         elseif className == "UIStroke" and found.stroke == nil then
             found.stroke = child
+        elseif className == "UIGridLayout" and found.grid == nil then
+            found.grid = child
+        elseif className == "UIGradient" and found.gradient == nil then
+            found.gradient = child
         end
     end
     return found
@@ -99,9 +108,42 @@ const function udim(value: UDim.UDim, length: number): number
     return length * value.Scale + value.Offset
 end
 
+-- The size in the parent, kept to its UIAspectRatioConstraint and then its UISizeConstraint
 const function sizeOf(inst: Instance.Instance, parent: Rect): (number, number)
     const size = inst.Size or UDim2.new()
-    return udim(size.X, parent.w), udim(size.Y, parent.h)
+    local w, h = udim(size.X, parent.w), udim(size.Y, parent.h)
+
+    for _, child in inst._children do
+        if child.ClassName == "UIAspectRatioConstraint" then
+            const aspect: Instance.Instance<"UIAspectRatioConstraint"> = child :: any
+            const ratio = aspect.AspectRatio
+            if ratio > 0 then
+                if aspect.AspectType == "ScaleWithParentSize" then
+                    if aspect.DominantAxis == "Width" then
+                        h = w / ratio
+                    else
+                        w = h * ratio
+                    end
+                elseif w / ratio > h then
+                    w = h * ratio
+                else
+                    h = w / ratio
+                end
+            end
+            break
+        end
+    end
+
+    for _, child in inst._children do
+        if child.ClassName == "UISizeConstraint" then
+            const limit: Instance.Instance<"UISizeConstraint"> = child :: any
+            w = math.clamp(w, limit.MinSize.X, math.max(limit.MaxSize.X, limit.MinSize.X))
+            h = math.clamp(h, limit.MinSize.Y, math.max(limit.MaxSize.Y, limit.MinSize.Y))
+            break
+        end
+    end
+
+    return w, h
 end
 
 const function pad(box: Rect, padding: Instance.Instance<"UIPadding">): Rect
@@ -112,8 +154,8 @@ const function pad(box: Rect, padding: Instance.Instance<"UIPadding">): Rect
     return { x = box.x + left, y = box.y + top, w = box.w - left - right, h = box.h - top - bottom }
 end
 
--- Lines the visible GuiObject children up by LayoutOrder, then by insertion order
-const function arrange(children: { Instance.Instance }, box: Rect, list: Instance.Instance<"UIListLayout">): { [Instance.Instance]: At }
+-- The visible GuiObject children in LayoutOrder, then insertion order
+const function itemsOf(children: { Instance.Instance }): { Instance.Instance }
     const items: { Instance.Instance } = {}
     const index: { [Instance.Instance]: number } = {}
     for i, child in children do
@@ -128,7 +170,22 @@ const function arrange(children: { Instance.Instance }, box: Rect, list: Instanc
         end
         return index[a] < index[b]
     end)
+    return items
+end
 
+-- How far into the room an alignment puts something
+const function along(alignment: string, room: number): number
+    if alignment == "Center" then
+        return room / 2
+    elseif alignment == "Right" or alignment == "Bottom" then
+        return room
+    end
+    return 0
+end
+
+-- Lines the items up one after another
+const function arrange(children: { Instance.Instance }, box: Rect, list: Instance.Instance<"UIListLayout">): { [Instance.Instance]: At }
+    const items = itemsOf(children)
     const vertical = list.FillDirection == "Vertical"
     const gap = udim(list.Padding, if vertical then box.h else box.w)
 
@@ -140,16 +197,6 @@ const function arrange(children: { Instance.Instance }, box: Rect, list: Instanc
         total += if vertical then heights[i] else widths[i]
     end
     total += gap * math.max(#items - 1, 0)
-
-    -- where the stack starts along its direction, and where one item sits across it
-    const function along(alignment: string, room: number): number
-        if alignment == "Center" then
-            return room / 2
-        elseif alignment == "Right" or alignment == "Bottom" then
-            return room
-        end
-        return 0
-    end
 
     const at: { [Instance.Instance]: At } = {}
     if vertical then
@@ -168,13 +215,50 @@ const function arrange(children: { Instance.Instance }, box: Rect, list: Instanc
     return at
 end
 
+-- Puts the items in cells of one size, filling a row (or a column) before the next
+const function arrangeGrid(children: { Instance.Instance }, box: Rect, grid: Instance.Instance<"UIGridLayout">): { [Instance.Instance]: At }
+    const items = itemsOf(children)
+    const horizontal = grid.FillDirection == "Horizontal"
+    const cellW, cellH = udim(grid.CellSize.X, box.w), udim(grid.CellSize.Y, box.h)
+    const padX, padY = udim(grid.CellPadding.X, box.w), udim(grid.CellPadding.Y, box.h)
+
+    local perLine = if horizontal
+        then math.floor((box.w + padX) / (cellW + padX))
+        else math.floor((box.h + padY) / (cellH + padY))
+    if grid.FillDirectionMaxCells > 0 then
+        perLine = math.min(perLine, grid.FillDirectionMaxCells)
+    end
+    perLine = math.max(perLine, 1)
+
+    const lines = math.ceil(#items / perLine)
+    const used = math.min(#items, perLine)
+    const columns = if horizontal then used else lines
+    const rows = if horizontal then lines else used
+    const gridW = columns * cellW + math.max(columns - 1, 0) * padX
+    const gridH = rows * cellH + math.max(rows - 1, 0) * padY
+    const x0 = box.x + along(grid.HorizontalAlignment, box.w - gridW)
+    const y0 = box.y + along(grid.VerticalAlignment, box.h - gridH)
+
+    const at: { [Instance.Instance]: At } = {}
+    for i, child in items do
+        const line, slot = (i - 1) // perLine, (i - 1) % perLine
+        const column = if horizontal then slot else line
+        const row = if horizontal then line else slot
+        at[child] = { x = x0 + column * (cellW + padX), y = y0 + row * (cellH + padY), w = cellW, h = cellH }
+    end
+    return at
+end
+
 local place: (inst: Instance.Instance, parent: Rect, clip: Clip?, rotations: { Rotation }, out: { Placed }, at: At?) -> ()
 
 const function placeChildren(inst: Instance.Instance, box: Rect, clip: Clip?, rotations: { Rotation }, out: { Placed }, modifiers: Modifiers)
     if modifiers.padding then
         box = pad(box, modifiers.padding)
     end
-    const at = if modifiers.list then arrange(inst._children, box, modifiers.list) else nil
+    const at = if modifiers.grid
+        then arrangeGrid(inst._children, box, modifiers.grid)
+        elseif modifiers.list then arrange(inst._children, box, modifiers.list)
+        else nil
 
     for _, child in byZIndex(inst._children) do
         place(child, box, clip, rotations, out, if at then at[child] else nil)
@@ -222,10 +306,11 @@ function place(inst: Instance.Instance, parent: Rect, clip: Clip?, rotations: { 
         return
     end
 
-    const w, h = sizeOf(inst, parent)
+    local w, h = sizeOf(inst, parent)
     local x, y
     if at then
         x, y = at.x, at.y
+        w, h = at.w or w, at.h or h
     else
         const position = inst.Position or UDim2.new()
         const anchor = inst.AnchorPoint or Vector2.zero
@@ -246,7 +331,7 @@ function place(inst: Instance.Instance, parent: Rect, clip: Clip?, rotations: { 
 
     const modifiers = modifiersOf(inst)
     const content = if modifiers.padding then pad(box, modifiers.padding) else nil
-    table.insert(out, { inst = inst, x = x, y = y, w = w, h = h, clip = clip, rotations = rotations, stroke = modifiers.stroke, content = content })
+    table.insert(out, { inst = inst, x = x, y = y, w = w, h = h, clip = clip, rotations = rotations, stroke = modifiers.stroke, gradient = modifiers.gradient, content = content })
 
     if inst.ClassName ~= "ScrollingFrame" then
         placeChildren(inst, box, if inst.ClipsDescendants then PipelineClip.within(clip, box, rotations) else clip, rotations, out, modifiers)

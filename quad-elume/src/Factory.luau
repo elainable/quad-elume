@@ -14,6 +14,10 @@ return function(quad: QuadTypes.Quad)
     factory.UDim2 = require("./UDim2")
     factory.Vector2 = require("./Vector2")
     factory.Color3 = require("./Color3")
+    factory.ColorSequence = require("./ColorSequence")
+    factory.ColorSequenceKeypoint = require("./ColorSequenceKeypoint")
+    factory.NumberSequence = require("./NumberSequence")
+    factory.NumberSequenceKeypoint = require("./NumberSequenceKeypoint")
 
     factory.Elem = FactoryElement(quad)
 

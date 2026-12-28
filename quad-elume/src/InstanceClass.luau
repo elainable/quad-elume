@@ -3,11 +3,15 @@ const UDim = require("./UDim")
 const UDim2 = require("./UDim2")
 const Vector2 = require("./Vector2")
 const Color3 = require("./Color3")
+const ColorSequence = require("./ColorSequence")
+const NumberSequence = require("./NumberSequence")
 
 type UDim = UDim.UDim
 type UDim2 = UDim2.UDim2
 type Vector2 = Vector2.Vector2
 type Color3 = Color3.Color3
+type ColorSequence = ColorSequence.ColorSequence
+type NumberSequence = NumberSequence.NumberSequence
 
 export type Window = {
     Name: string,
@@ -143,6 +147,46 @@ export type UIListLayout = {
     VerticalAlignment: VerticalAlignment,
 }
 
+export type UIGridLayout = {
+    Name: string,
+    CellSize: UDim2,
+    CellPadding: UDim2,
+    FillDirection: FillDirection,
+    -- how many cells a row (or column) holds before the next; 0 is as many as fit
+    FillDirectionMaxCells: number,
+    HorizontalAlignment: HorizontalAlignment,
+    VerticalAlignment: VerticalAlignment,
+}
+
+export type AspectType = "FitWithinMaxSize" | "ScaleWithParentSize"
+export type DominantAxis = "Width" | "Height"
+
+export type UIAspectRatioConstraint = {
+    Name: string,
+    -- width over height
+    AspectRatio: number,
+    AspectType: AspectType,
+    DominantAxis: DominantAxis,
+}
+
+export type UISizeConstraint = {
+    Name: string,
+    MinSize: Vector2,
+    MaxSize: Vector2,
+}
+
+-- Only the first and last keypoints are drawn: the engine fades between two colors
+export type UIGradient = {
+    Name: string,
+    Color: ColorSequence,
+    Transparency: NumberSequence,
+    -- clockwise degrees; 0 runs left to right
+    Rotation: number,
+    -- moves the middle of the fade, a fraction of the box
+    Offset: Vector2,
+    Enabled: boolean,
+}
+
 export type ApplyStrokeMode = "Contextual" | "Border"
 
 export type UIStroke = {
@@ -167,6 +211,10 @@ export type InstanceClassMap = {
     UIPadding: UIPadding,
     UIListLayout: UIListLayout,
     UIStroke: UIStroke,
+    UIGridLayout: UIGridLayout,
+    UIAspectRatioConstraint: UIAspectRatioConstraint,
+    UISizeConstraint: UISizeConstraint,
+    UIGradient: UIGradient,
 }
 
 export type InstanceClassName = keyof<InstanceClassMap>
@@ -420,6 +468,38 @@ export type UIListLayoutProps = {
     VerticalAlignment: Field<VerticalAlignment>,
 }
 
+export type UIGridLayoutProps = {
+    Name: Field<string>,
+    CellSize: Field<UDim2>,
+    CellPadding: Field<UDim2>,
+    FillDirection: Field<FillDirection>,
+    FillDirectionMaxCells: Field<number>,
+    HorizontalAlignment: Field<HorizontalAlignment>,
+    VerticalAlignment: Field<VerticalAlignment>,
+}
+
+export type UIAspectRatioConstraintProps = {
+    Name: Field<string>,
+    AspectRatio: Field<number>,
+    AspectType: Field<AspectType>,
+    DominantAxis: Field<DominantAxis>,
+}
+
+export type UISizeConstraintProps = {
+    Name: Field<string>,
+    MinSize: Field<Vector2>,
+    MaxSize: Field<Vector2>,
+}
+
+export type UIGradientProps = {
+    Name: Field<string>,
+    Color: Field<ColorSequence>,
+    Transparency: Field<NumberSequence>,
+    Rotation: Field<number>,
+    Offset: Field<Vector2>,
+    Enabled: Field<boolean>,
+}
+
 export type UIStrokeProps = {
     Name: Field<string>,
     Color: Field<Color3>,
@@ -442,6 +522,10 @@ export type InstancePropsMap = {
     UIPadding: UIPaddingProps,
     UIListLayout: UIListLayoutProps,
     UIStroke: UIStrokeProps,
+    UIGridLayout: UIGridLayoutProps,
+    UIAspectRatioConstraint: UIAspectRatioConstraintProps,
+    UISizeConstraint: UISizeConstraintProps,
+    UIGradient: UIGradientProps,
 }
 
 local function extend(base: any, extra: { [string]: any }): any
@@ -543,6 +627,34 @@ const InstanceClass: InstanceClassMap = {
         Transparency = 0,
         Enabled = true,
         ApplyStrokeMode = "Contextual",
+    },
+    UIGridLayout = {
+        Name = "",
+        CellSize = UDim2.fromOffset(100, 100),
+        CellPadding = UDim2.fromOffset(5, 5),
+        FillDirection = "Horizontal",
+        FillDirectionMaxCells = 0,
+        HorizontalAlignment = "Left",
+        VerticalAlignment = "Top",
+    },
+    UIAspectRatioConstraint = {
+        Name = "",
+        AspectRatio = 1,
+        AspectType = "FitWithinMaxSize",
+        DominantAxis = "Width",
+    },
+    UIGradient = {
+        Name = "",
+        Color = ColorSequence.new(Color3.new(1, 1, 1)),
+        Transparency = NumberSequence.new(0),
+        Rotation = 0,
+        Offset = Vector2.zero,
+        Enabled = true,
+    },
+    UISizeConstraint = {
+        Name = "",
+        MinSize = Vector2.zero,
+        MaxSize = Vector2.new(math.huge, math.huge),
     },
 }
 

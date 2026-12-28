@@ -1,5 +1,6 @@
 const gfx = require("@elume/gfx")
 
+const Color3 = require("./Color3")
 const Instance = require("./Instance")
 const PipelineClip = require("./PipelineClip")
 const PipelineLayout = require("./PipelineLayout")
@@ -41,6 +42,29 @@ const function drawStroke(p: Placed, stroke: Instance.Instance<"UIStroke">, radi
     )
 end
 
+-- Like Roblox, a UIGradient tints the background: its colors multiply BackgroundColor3 and its
+-- transparency multiplies the background's. Only the first and last keypoints are drawn
+const function drawGradient(p: Placed, gradient: Instance.Instance<"UIGradient">, color: Color3.Color3, alpha: number, radius: number)
+    const colors = gradient.Color.Keypoints
+    const fades = gradient.Transparency.Keypoints
+    const from, to = colors[1].Value, colors[#colors].Value
+    const fromAlpha = alpha * (1 - fades[1].Value)
+    const toAlpha = alpha * (1 - fades[#fades].Value)
+
+    gfx.color(color.R * from.R, color.G * from.G, color.B * from.B, fromAlpha)
+    gfx.gradient(
+        color.R * to.R,
+        color.G * to.G,
+        color.B * to.B,
+        toAlpha,
+        math.rad(gradient.Rotation),
+        gradient.Offset.X,
+        gradient.Offset.Y
+    )
+    gfx.rect(p.x, p.y, p.w, p.h, 0, radius)
+    gfx.gradient()
+end
+
 const function drawPlaced(p: Placed)
     if p.bar then
         if not p.track then
@@ -54,8 +78,14 @@ const function drawPlaced(p: Placed)
 
     if inst.BackgroundTransparency < 1 then
         const color = inst.BackgroundColor3
-        gfx.color(color.R, color.G, color.B, 1 - inst.BackgroundTransparency)
-        gfx.rect(p.x, p.y, p.w, p.h, 0, radius)
+        const alpha = 1 - inst.BackgroundTransparency
+        const gradient = p.gradient
+        if gradient and gradient.Enabled then
+            drawGradient(p, gradient, color, alpha, radius)
+        else
+            gfx.color(color.R, color.G, color.B, alpha)
+            gfx.rect(p.x, p.y, p.w, p.h, 0, radius)
+        end
     end
 
     const className = inst.ClassName

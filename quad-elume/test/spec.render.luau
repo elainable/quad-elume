@@ -340,4 +340,89 @@ do
 end
 
 print()
+print("=== 15. UIGridLayout - 칸 크기로, 줄이 차면 다음 줄, 정렬과 최대 칸 ===")
+do
+    const grid = quad.Elem "UIGridLayout" { CellSize = UDim2.fromOffset(30, 20), CellPadding = UDim2.fromOffset(10, 5) }
+    const parent = quad.Elem "Frame" {
+        Size = UDim2.fromOffset(100, 100),
+        grid,
+        frame(5, { LayoutOrder = 3 }),
+        frame(5, { LayoutOrder = 1 }),
+        frame(5, { LayoutOrder = 2 }),
+    }
+    const drawn = fake.render(window(parent), "rect")
+    -- 100 wide holds two 30-wide cells with 10 between; the third goes to the next row
+    assert(drawn == "rect 0 0 100 100 0 0\nrect 0 25 30 20 0 0\nrect 0 0 30 20 0 0\nrect 40 0 30 20 0 0", drawn)
+
+    const down = quad.Elem "Frame" {
+        Size = UDim2.fromOffset(100, 100),
+        quad.Elem "UIGridLayout" {
+            CellSize = UDim2.fromOffset(20, 20),
+            CellPadding = UDim2.fromOffset(0, 0),
+            FillDirection = "Vertical",
+            FillDirectionMaxCells = 2,
+            HorizontalAlignment = "Right",
+        },
+        frame(5),
+        frame(5),
+        frame(5),
+    }
+    const columns = fake.render(window(down), "rect")
+    assert(columns == "rect 0 0 100 100 0 0\nrect 60 0 20 20 0 0\nrect 60 20 20 20 0 0\nrect 80 0 20 20 0 0", columns)
+    print("PASS")
+end
+
+print()
+print("=== 16. UIAspectRatioConstraint와 UISizeConstraint ===")
+do
+    const ratio = quad.Source("FitWithinMaxSize")
+    const fit = quad.Elem "Frame" {
+        Size = UDim2.fromOffset(100, 40),
+        AnchorPoint = quad.Vector2.new(1, 0),
+        Position = UDim2.fromOffset(200, 0),
+        quad.Elem "UIAspectRatioConstraint" { AspectRatio = 2, AspectType = ratio, DominantAxis = "Width" },
+    }
+    const root = window(fit)
+    assert(fake.render(root, "rect") == "rect 120 0 80 40 0 0", `fits inside, anchored by the new size: {fake.only("rect")}`)
+    ratio:Set("ScaleWithParentSize")
+    assert(fake.render(root, "rect") == "rect 100 0 100 50 0 0", "the width leads")
+
+    const limited = window(frame(300, {
+        quad.Elem "UISizeConstraint" { MinSize = quad.Vector2.new(0, 400), MaxSize = quad.Vector2.new(120, 500) },
+    }))
+    assert(fake.render(limited, "rect") == "rect 0 0 120 400 0 0", fake.only("rect"))
+    print("PASS")
+end
+
+print()
+print("=== 17. UIGradient - 배경색에 곱한 두 끝 색, 투명도, 회전과 Offset, Enabled ===")
+do
+    const ColorSequence, ColorSequenceKeypoint = quad.ColorSequence, quad.ColorSequenceKeypoint
+    const NumberSequence = quad.NumberSequence
+    const enabled = quad.Source(true)
+    const root = window(frame(10, {
+        BackgroundColor3 = Color3.new(1, 0.5, 1),
+        quad.Elem "UIGradient" {
+            Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.new(1, 0, 0)),
+                ColorSequenceKeypoint.new(0.5, Color3.new(0, 1, 0)),
+                ColorSequenceKeypoint.new(1, Color3.new(0, 0, 1)),
+            }),
+            Transparency = NumberSequence.new(0, 0.5),
+            Rotation = 90,
+            Offset = quad.Vector2.new(0.25, 0),
+            Enabled = enabled,
+        },
+    }))
+    const drawn = fake.render(root, "color", "gradient", "rect")
+    assert(drawn == "color 1 0 0 1\ngradient 0 0 1 0.5 1.5707963267948966 0.25 0\nrect 0 0 10 10 0 0\ngradient", drawn)
+    enabled:Set(false)
+    assert(fake.render(root, "gradient") == "", "a disabled gradient draws plain")
+
+    assert(ColorSequence.new(Color3.new(1, 0, 0)) == ColorSequence.new(Color3.new(1, 0, 0), Color3.new(1, 0, 0)), "one color is both ends")
+    assert(not pcall(ColorSequence.new, { ColorSequenceKeypoint.new(0.5, Color3.new()) }), "keypoints run from 0 to 1")
+    print("PASS")
+end
+
+print()
 print("=== ALL PASS ===")

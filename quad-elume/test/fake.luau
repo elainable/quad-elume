@@ -66,6 +66,9 @@ end
 gfx.rect = function(x: number, y: number, w: number, h: number, rotation: number?, radius: number?, stroke: number?)
     record(`rect {x} {y} {w} {h} {rotation} {radius}` .. if stroke then ` {stroke}` else "")
 end
+gfx.gradient = function(r: number?, g: number?, b: number?, a: number?, rotation: number?, x: number?, y: number?)
+    record(if r then `gradient {r} {g} {b} {a} {rotation} {x} {y}` else "gradient")
+end
 gfx.clip = function(x: number?, y: number?, w: number?, h: number?)
     record(if x then `clip {x} {y} {w} {h}` else "clip")
 end

@@ -2,6 +2,7 @@ const QuadElume = require("./src")
 const UDim = require("./src/UDim")
 const UDim2 = require("./src/UDim2")
 const Color3 = require("./src/Color3")
+const ColorSequence = require("./src/ColorSequence")
 const Quad = require("./luau_packages/quad_base")
 const time = require("@elume/time")
 
@@ -15,6 +16,7 @@ const ScrollingFrame = q.Elem "ScrollingFrame"
 const UIListLayout = q.Elem "UIListLayout"
 const UIPadding = q.Elem "UIPadding"
 const UIStroke = q.Elem "UIStroke"
+const UIGradient = q.Elem "UIGradient"
 
 const WHITE = Color3.fromRGB(240, 240, 245)
 const MUTED = Color3.fromRGB(150, 150, 165)
@@ -79,6 +81,7 @@ const counter = panel("카운터", {
         UICorner = 8,
         Text = "+ 1",
         UIStroke { Color = WHITE, Thickness = 2, Transparency = 0.6, ApplyStrokeMode = "Border" },
+        UIGradient { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 120, 255)), Rotation = 30 },
         Activated = function()
             count:Set(count:Get() + 1)
         end,
