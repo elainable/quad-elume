@@ -16,8 +16,6 @@ export type InstanceBase = {
     read _destroying: { DestroyingConnection },
     read _tags: { [string]: true },
     read _attrs: { [string]: any },
-
-    [string | number]: any,
 }
 
 const InstanceBase = {}
