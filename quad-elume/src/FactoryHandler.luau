@@ -1,6 +1,7 @@
 const QuadTypes = require("../luau_packages/quad_types")
 const InstanceClass = require("./InstanceClass")
 const InstanceEvent = require("./InstanceEvent")
+const TweenPlayer = require("./TweenPlayer")
 
 return function(quad: QuadTypes.Quad)
     quad.Dispatch.addHandler({
@@ -11,8 +12,7 @@ return function(quad: QuadTypes.Quad)
             return type(key) == "string" and (InstanceClass :: any)[inst.ClassName][key] ~= nil
         end,
         process = function(inst: any, key: any, value: any, index: number)
-            inst[key] = value
-            return function() end
+            return TweenPlayer.write(inst, key, value)
         end,
     })
 

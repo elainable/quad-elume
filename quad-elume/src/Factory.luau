@@ -5,6 +5,7 @@ const FactoryHandler = require("./FactoryHandler")
 const FactoryNative = require("./FactoryNative")
 const FactoryMetadata = require("./FactoryMetadata")
 const FactoryTime = require("./FactoryTime")
+const FactoryTween = require("./FactoryTween")
 
 return function(quad: QuadTypes.Quad)
     const factory = {}
@@ -20,6 +21,11 @@ return function(quad: QuadTypes.Quad)
     factory.NumberSequenceKeypoint = require("./NumberSequenceKeypoint")
 
     factory.Elem = FactoryElement(quad)
+
+    const tween = FactoryTween(quad)
+    factory.Tween = tween.Tween
+    factory.isTween = tween.isTween
+    factory.Animate = tween.Animate
 
     FactoryLifetime(quad)
     FactoryHandler(quad)

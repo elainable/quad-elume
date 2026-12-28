@@ -58,7 +58,7 @@ const function panel(name: string, children: { any }): any
     return Frame(props)
 end
 
--- Counter: text outlined by a UIStroke, a button with a border
+-- Counter: text outlined by a UIStroke, a button with a border, a bar moved by Animate
 const count = q.Source(0)
 const countText = count:Compute(function(c)
     return tostring(c:Get())
@@ -85,6 +85,19 @@ const counter = panel("카운터", {
         Activated = function()
             count:Set(count:Get() + 1)
         end,
+    },
+    -- a bar that springs to the last digit of the count
+    Frame {
+        Size = UDim2.new(1, 0, 0, 8),
+        BackgroundColor3 = FIELD,
+        UICorner = 4,
+        Frame {
+            Size = count:Compute(function(c)
+                return UDim2.fromScale((c:Get() % 10 + 1) / 10, 1)
+            end):Apply(q.Animate { Time = 0.4, Style = "Back" }),
+            BackgroundColor3 = ACCENT,
+            UICorner = 4,
+        },
     },
 })
 
