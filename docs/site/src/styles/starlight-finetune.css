@@ -65,11 +65,23 @@ header>.header {
     grid-template-columns:
         /* 1 (site title): runs up until the main content column’s left edge or the width of the title, whichever is the largest */
         /* minmax(calc(var(--__sidebar-width) + max(0rem, var(--__main-column-fr) - var(--sl-nav-gap))), auto) */
-        auto
-        /* 2 (search box): all free space that is available. */
-        1fr
-        /* 3 (right items): use the space that these need. */
-        auto;
+        /* 양옆을 같은 너비로 두어, 왼쪽에 무엇이 더 들어와도 검색이 화면 가운데에 남게 함.
+           양옆은 자기 내용보다 좁아지지 않고(로고와 링크가 잘리지 않게), 모자란 폭은 검색이 줄어 메움 */
+        minmax(max-content, 1fr)
+        /* 2 (search box) */
+        minmax(2.5rem, min(22rem, calc(100% - 34rem)))
+        /* 3 (right items) */
+        minmax(max-content, 1fr);
+
+    @media (width >= 50rem) {
+        >.sl-flex:has(>site-search) {
+            width: 100%;
+            min-width: 0;
+        }
+        >.right-group {
+            justify-content: flex-end;
+        }
+    }
 }
 
 /* 푸터 영역에 대한 손질 */

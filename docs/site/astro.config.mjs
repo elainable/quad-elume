@@ -116,7 +116,7 @@ export default defineConfig({
 			},
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/qwreey/quad' }],
 			// [2026-09-11 사용자] 헤더 로고 옆 현재 버전 배지(quad-base/pesde.toml을 빌드 시 읽음 — src/version.ts) → pesde 패키지 페이지 링크
-			components: { SiteTitle: './src/components/SiteTitle.astro' },
+			components: { SiteTitle: './src/components/SiteTitle.astro', Footer: './src/components/Footer.astro' },
 			// [2026-09-13 코디네이터 지시] mermaid 다이어그램 클릭 확대(스크립트는 public/scripts/mermaid-zoom.js —
 			// astro-mermaid가 그리는 인라인 svg는 빌드 타임 rehype 변환(starlight-image-zoom)이 못 잡아서 별도로 둔다).
 			head: [

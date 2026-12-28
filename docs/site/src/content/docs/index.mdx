@@ -106,7 +106,7 @@ const card = D.Frame {
 <details>
 <summary>Roblox Studio 없이 테스트할 수 있나요?</summary>
 
-네. `quad-base`는 `Instance`·`game`·`task` 같은 엔진 전역을 참조하지 않아서 `Source`/`State`/`Slot`의 반응형 로직은 평범한 `luau` CLI에서 그대로 검증됩니다. 실제 프로퍼티·이벤트·Tween까지 보려면 Studio가 필요합니다 — [Studio 없이 헤드리스로 테스트하기](/how-to/06-headless-testing/).
+네. `quad-base`는 `Instance`·`game`·`task` 같은 엔진 전역을 참조하지 않아서 `Source`/`State`/`Slot`의 반응형 로직은 평범한 `luau` CLI에서 그대로 검증됩니다. 실제 프로퍼티·이벤트·Tween까지 보려면 Studio가 필요합니다 — [Studio 없이 헤드리스로 테스트하기](/extend/03-testing-with-a-provider/).
 
 </details>
 
@@ -122,7 +122,7 @@ const card = D.Frame {
 <details>
 <summary>애니메이션은 어떻게 하나요?</summary>
 
-값을 `q.Tween { … }`으로 감싸 프로퍼티에 흘리면 그 목표로 보간됩니다. 자주 쓰는 모양은 `:Apply(q.Animate { … })` 슈거로 한 줄이 됩니다 — [움직이게 하기](/getting-started/17-animation/).
+값을 `q.Tween { … }`으로 감싸 프로퍼티에 흘리면 그 목표로 보간됩니다. 자주 쓰는 모양은 `:Apply(q.Animate { … })` 슈거로 한 줄이 됩니다 — [움직이게 하기](/getting-started/18-animation/).
 
 </details>
 
@@ -136,7 +136,7 @@ const card = D.Frame {
 <details>
 <summary>어떤 Roblox 클래스를 만들 수 있나요?</summary>
 
-`D.<Class>` 별칭은 `Frame`·`TextButton`·`ScrollingFrame` 등 31개입니다(서비스·추상 클래스·Deprecated/NotBrowsable 클래스는 범위 밖). 목록에 없는 클래스는 `D.New<<T>>(className)`으로 만듭니다 — [`Declaration` — Instance 생성](/reference/roblox/02-d/).
+`D.<Class>` 별칭은 `Frame`·`TextButton`·`ScrollingFrame` 등 31개입니다(서비스·추상 클래스·Deprecated/NotBrowsable 클래스는 범위 밖). 목록에 없는 클래스는 `D.New<<T>>(className)`으로 만듭니다 — [`Declaration` — Instance 생성](/reference/roblox/02-elem/).
 
 </details>
 
@@ -150,6 +150,13 @@ const card = D.Frame {
 ### 같이 쓸 수 있나요
 
 <details>
+<summary>내 게임에 자유롭게 써도 되나요?</summary>
+
+네. quad와 이 문서는 MIT 라이선스입니다. 상업 게임에 써도 되고, 고쳐 써도 되고, 다시 나눠 줘도 됩니다. 저작권 표시와 라이선스 글만 함께 두면 됩니다. 문서의 예제 코드도 같은 조건이라 그대로 가져다 써도 됩니다 — [LICENSE](https://github.com/qwreey/quad/blob/main/LICENSE).
+
+</details>
+
+<details>
 <summary>quad v1과 같은 클라이언트에 둘 수 있나요?</summary>
 
 네. 같은 클라이언트에 v1과 v2를 함께 두는 것은 허용됩니다 — 모듈이 겹치지 않게 두고, 같은 인스턴스를 두 쪽이 함께 만지지 않고, 전역으로 상태를 섞지 않는다는 조건 셋을 지키면 됩니다. 화면 단위로 나눠 옮기는 틀은 [quad v1에서 오는 분께](/overview/02-from-v1/)에 있습니다.
@@ -161,7 +168,7 @@ const card = D.Frame {
 <details>
 <summary>Hook 규칙(최상단에서, 조건문 밖에서, 같은 순서로)은 없나요?</summary>
 
-없습니다. Hook 규칙은 컴포넌트 함수가 몇 번이고 다시 실행된다는 전제에서 나옵니다. quad의 컴포넌트는 한 번만 실행되는 셋업 함수라 "두 번째 실행의 순서"라는 것 자체가 없고, 조건문이나 루프 안에서 상태를 만들어도 문제가 없습니다 — [함수로 묶기](/getting-started/13-functions/).
+없습니다. Hook 규칙은 컴포넌트 함수가 몇 번이고 다시 실행된다는 전제에서 나옵니다. quad의 컴포넌트는 한 번만 실행되는 셋업 함수라 "두 번째 실행의 순서"라는 것 자체가 없고, 조건문이나 루프 안에서 상태를 만들어도 문제가 없습니다 — [함수로 묶기](/getting-started/14-functions/).
 
 </details>
 

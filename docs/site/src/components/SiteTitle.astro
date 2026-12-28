@@ -2,11 +2,38 @@
 // [2026-09-11 사용자] 헤더 로고 옆에 현재 버전 배지 — pesde 패키지 페이지로 링크. 기본 SiteTitle을 감싸기만 한다.
 import Default from '@astrojs/starlight/components/SiteTitle.astro';
 import { QUAD_VERSION, PESDE_PACKAGE, PESDE_URL } from '../version';
+import { Icon } from '@astrojs/starlight/components';
+
+// Top-level sections that are not documentation chapters sit in the header, apart from the sidebar.
+const path = Astro.url.pathname;
+const inChangelog = path.startsWith('/changelog');
+const sections = [
+	{ label: '문서', href: '/getting-started/00-installation/', icon: 'open-book', current: !inChangelog && path !== '/' },
+	{ label: '변경 이력', href: '/changelog-versions/', icon: 'history', current: inChangelog },
+];
 ---
 
 <div class="site-title-with-version sl-flex">
 	<Default />
 	<a class="version-badge" href={PESDE_URL} title={`pesde: ${PESDE_PACKAGE} ${QUAD_VERSION}`} translate="no">v{QUAD_VERSION}</a>
+	<nav class="site-sections sl-flex" aria-label="사이트 구역">
+		{
+			sections.map((section) => (
+				<a href={section.href} aria-current={section.current ? 'page' : undefined} title={section.label}>
+					{section.icon === 'history' ? (
+						<svg class="section-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M4 12a8 8 0 1 0 2.6-5.9" />
+							<path d="M4 4.5v4h4" />
+							<path d="M12 8v4.5l3 2" />
+						</svg>
+					) : (
+						<Icon name={section.icon} />
+					)}
+					<span>{section.label}</span>
+				</a>
+			))
+		}
+	</nav>
 </div>
 
 <style>
@@ -26,6 +53,47 @@ import { QUAD_VERSION, PESDE_PACKAGE, PESDE_URL } from '../version';
 		background: var(--sl-color-gray-6);
 		text-decoration: none;
 		white-space: nowrap;
+	}
+	.site-sections {
+		align-items: center;
+		gap: 0.25rem;
+		margin-inline-start: 0.5rem;
+	}
+	.site-sections a {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.3rem 0.6rem;
+		border-radius: 0.4rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.site-sections a:hover {
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+	}
+	.site-sections a[aria-current='page'] {
+		color: var(--sl-color-text-accent);
+	}
+	/* Below this width the words would push the search off center, so the sections keep their icons only. */
+	@media (max-width: 82rem) {
+		.site-sections span {
+			display: none;
+		}
+		.site-sections a {
+			justify-content: center;
+			min-width: 2rem;
+			min-height: 2rem;
+			padding: 0.3rem;
+		}
+	}
+	/* The badge gives way where the header is tightest: just above the mobile layout, and on small phones. */
+	@media (50rem <= width <= 63rem), (max-width: 26rem) {
+		.version-badge {
+			display: none;
+		}
 	}
 	.version-badge:hover {
 		color: var(--sl-color-text-accent);
