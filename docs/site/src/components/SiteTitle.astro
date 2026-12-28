@@ -89,14 +89,22 @@ const sections = [
 			padding: 0.3rem;
 		}
 	}
-	/* The badge gives way where the header is tightest: just above the mobile layout, and on small phones. */
-	@media (50rem <= width <= 63rem), (max-width: 26rem) {
+	/* The wordmark carries the least information in the header, so it shrinks to the Q mark before anything else gives way. */
+	@media (max-width: 68rem) {
+		.site-title-with-version :global(.site-title img) {
+			content: url('/favicon.svg');
+		}
+		.site-title-with-version {
+			gap: 0.4rem;
+		}
+		.site-sections {
+			margin-inline-start: 0.15rem;
+		}
+	}
+	/* On the smallest phones even the Q mark gets squeezed, so the badge steps aside. */
+	@media (max-width: 24rem) {
 		.version-badge {
 			display: none;
 		}
-	}
-	.version-badge:hover {
-		color: var(--sl-color-text-accent);
-		border-color: var(--sl-color-text-accent);
 	}
 </style>
