@@ -213,4 +213,33 @@ do
 end
 
 print()
+print("=== 10. ScrollingFrame 바 끌기 - 바를 잡고 움직인 만큼, 끝에서 멈춤, 아래 버튼은 안 눌림 ===")
+do
+    const Vector2 = quad.Vector2
+    -- the canvas is four frames tall, so the bar is a quarter of the side and 75 pixels of track
+    const scrolling = quad.Elem "ScrollingFrame" {
+        Size = UDim2.fromOffset(100, 100),
+        CanvasSize = UDim2.fromOffset(200, 400),
+        ScrollBarThickness = 10,
+        quad.Elem "TextButton" { Size = UDim2.fromOffset(200, 400), Activated = record("button") },
+    }
+    const root = quad.Elem "Window" { scrolling }
+
+    fake.drag(root, 95, 10, 95, 35)
+    assert(scrolling.CanvasPosition == Vector2.new(0, 100), `a third of the track: {scrolling.CanvasPosition}`)
+    assert(take() == "", "the button under the bar is not clicked")
+
+    fake.drag(root, 95, 40, 95, 500)
+    assert(scrolling.CanvasPosition == Vector2.new(0, 300), "stops at the end")
+
+    fake.drag(root, 10, 95, 60, 95)
+    assert(scrolling.CanvasPosition == Vector2.new(100, 300), `the bottom bar scrolls sideways: {scrolling.CanvasPosition}`)
+
+    fake.frame(root, 10, 10)
+    fake.frame(root, 10, 80)
+    assert(scrolling.CanvasPosition == Vector2.new(100, 300), "it lets go when the button goes up")
+    print("PASS")
+end
+
+print()
 print("=== ALL PASS ===")

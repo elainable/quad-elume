@@ -27,8 +27,9 @@ export type Placed = {
     stroke: Instance.Instance<"UIStroke">?,
     -- the box inside its UIPadding, where text goes; nil without one
     content: Rect?,
-    -- true for the entry that draws a ScrollingFrame's bar over its children; input skips it
-    bar: boolean?,
+    -- set on the entry that draws a ScrollingFrame's bar over its children, to the way it scrolls;
+    -- input grabs it instead of hovering it
+    bar: ("Vertical" | "Horizontal")?,
 }
 
 -- The modifier children of one instance, the first of each class
@@ -200,13 +201,13 @@ const function placeBars(inst: Instance.Instance<"ScrollingFrame">, box: Rect, c
     if canvas.h > box.h then
         const h = box.h * box.h / canvas.h
         const y = box.y + (box.h - h) * (box.y - canvas.y) / (canvas.h - box.h)
-        table.insert(out, { inst = inst, x = box.x + box.w - thickness, y = y, w = thickness, h = h, clip = clip, rotations = rotations, bar = true })
+        table.insert(out, { inst = inst, x = box.x + box.w - thickness, y = y, w = thickness, h = h, clip = clip, rotations = rotations, bar = "Vertical" :: "Vertical" })
     end
 
     if canvas.w > box.w then
         const w = box.w * box.w / canvas.w
         const x = box.x + (box.w - w) * (box.x - canvas.x) / (canvas.w - box.w)
-        table.insert(out, { inst = inst, x = x, y = box.y + box.h - thickness, w = w, h = thickness, clip = clip, rotations = rotations, bar = true })
+        table.insert(out, { inst = inst, x = x, y = box.y + box.h - thickness, w = w, h = thickness, clip = clip, rotations = rotations, bar = "Horizontal" :: "Horizontal" })
     end
 end
 

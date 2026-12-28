@@ -25,10 +25,15 @@ const MOUSE_BUTTONS: { MouseButton } = {
 -- Pixels one wheel line scrolls a ScrollingFrame
 const SCROLL_STEP = 40
 
+-- A ScrollingFrame bar held by the left button: the bar as it was grabbed, and the mouse and
+-- CanvasPosition along its way at that moment
+type Grab = { bar: Placed, from: number, start: number }
+
 -- Kept between frames: the button each mouse button went down on, what the mouse was over, where it was
 const pressing: { [string]: Instance.Instance? } = {}
 const hovered: { [Instance.Instance]: true } = setmetatable({}, { __mode = "k" }) :: any
 local lastX, lastY = 0, 0
+local grab: Grab? = nil
 
 const function inside(mx: number, my: number, x: number, y: number, w: number, h: number): boolean
     return mx >= x and mx < x + w and my >= y and my < y + h
@@ -69,6 +74,30 @@ const function scroll(over: { Instance.Instance }, wheel: number)
     end
 end
 
+-- Along the bar's way, in the frame's own unrotated space
+const function along(bar: Placed, mx: number, my: number): number
+    const x, y = unrotate(bar, mx, my)
+    return if bar.bar == "Vertical" then y else x
+end
+
+-- Moves the grabbed bar with the mouse: the track is the frame's side, minus the bar itself
+const function drag(held: Grab, mx: number, my: number)
+    const bar = held.bar
+    const scrolling: Instance.Instance<"ScrollingFrame"> = bar.inst :: any
+    const vertical = bar.bar == "Vertical"
+    const canvas, window = scrolling.AbsoluteCanvasSize, scrolling.AbsoluteWindowSize
+    const room = if vertical then canvas.Y - window.Y else canvas.X - window.X
+    const track = (if vertical then window.Y - bar.h else window.X - bar.w)
+    if room <= 0 or track <= 0 then
+        return
+    end
+
+    const start = math.clamp(held.start, 0, room)
+    const value = math.clamp(start + (along(bar, mx, my) - held.from) * room / track, 0, room)
+    const position = scrolling.CanvasPosition
+    scrolling.CanvasPosition = if vertical then Vector2.new(position.X, value) else Vector2.new(value, position.Y)
+end
+
 -- Fires this frame's mouse events on the laid out list
 return function(placed: { Placed })
     const mx, my = input.mouse()
@@ -80,10 +109,17 @@ return function(placed: { Placed })
     const isOver: { [Instance.Instance]: true } = {}
     local button: Instance.Instance? = nil
     local textBox: Placed? = nil
+    local bar: Placed? = nil
     local blocked = false
     for i = #placed, 1, -1 do
         const p = placed[i]
-        if not p.bar and hits(p, mx, my) then
+        if p.bar then
+            -- a bar is drawn over the frame's children, so it is hit before them
+            if button == nil and not blocked and hits(p, mx, my) then
+                bar = p
+                blocked = true
+            end
+        elseif hits(p, mx, my) then
             table.insert(over, p.inst)
             isOver[p.inst] = true
             if button == nil and not blocked then
@@ -145,6 +181,26 @@ return function(placed: { Placed })
             end
 
             pressing[mouse.name] = nil
+        end
+    end
+
+    -- a left press on a bar grabs it; it follows the mouse until the button goes up
+    if input.mouse_pressed("left") and bar then
+        const scrolling: Instance.Instance<"ScrollingFrame"> = bar.inst :: any
+        if scrolling.ScrollingEnabled then
+            const position = scrolling.CanvasPosition
+            grab = {
+                bar = bar,
+                from = along(bar, mx, my),
+                start = if bar.bar == "Vertical" then position.Y else position.X,
+            }
+        end
+    end
+    if grab then
+        if input.mouse_down("left") and not grab.bar.inst._destroyed then
+            drag(grab, mx, my)
+        else
+            grab = nil
         end
     end
 
