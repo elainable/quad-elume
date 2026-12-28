@@ -147,8 +147,10 @@ def sign(out):
     signature = os.path.join(out, 'SHA256SUMS.asc')
     if os.path.exists(signature):
         os.remove(signature)
-    run(['gpg', '--detach-sign', '--armor', 'SHA256SUMS'], out)
-    run(['gpg', '--verify', 'SHA256SUMS.asc', 'SHA256SUMS'], out)
+    # gpg keeps the terminal: it may ask for the key's passphrase, and its verdict is worth reading
+    for cmd in (['gpg', '--detach-sign', '--armor', 'SHA256SUMS'], ['gpg', '--verify', 'SHA256SUMS.asc', 'SHA256SUMS']):
+        if subprocess.run(cmd, cwd=out).returncode != 0:
+            sys.exit(f'failed: {" ".join(cmd)}')
 
 
 def read_token(path):
