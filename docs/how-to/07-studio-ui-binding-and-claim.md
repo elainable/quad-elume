@@ -87,7 +87,7 @@ const itemsState = q.Source({ { id = "sword", label = "검" }, { id = "shield", 
 const rows = q.Slot<<Instance>>():List(itemsState, function(ctx: any): (any, any)
     const item, prev, ud = ctx.Item, ctx.Prev, ctx.UserData
     if item == q.KeyGone then
-        return nil, ud
+        return nil
     end
     if prev then
         ud.label:Set(item.label) -- 이미 있는 카드는 글자만 바꾼다
@@ -100,7 +100,7 @@ end, function(item)
 end)
 ```
 
-`ItemCard`가 사본을 떠서 맡기고 돌려줍니다. 그 결과를 [`Slot:List`](./03-long-lists-and-windowing.md)에 넘겨 아이템마다 한 장씩 둡니다.
+`ItemCard`가 사본을 떠서 맡기고 돌려줍니다. 그 결과를 [`Slot:List`](../getting-started/15-lists.md)에 넘겨 아이템마다 한 장씩 둡니다.
 
 `q.Mapper`로 만든 값은 한 번만 쓸 수 있습니다. 그래서 `ItemCard` 안에서 사본마다 새로 적습니다. 변수에 담아 두고 다시 쓰면 [`Quad0027`](../reference/errors/06-module-backend.md#quad0027) 에러가 납니다.
 

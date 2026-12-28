@@ -160,7 +160,7 @@ const data = q.Source({ { id = "a" }, { id = "b" } })
 -- makeElement()는 이 백엔드가 만드는 원소, parent는 이 백엔드가 소유한 부모 인스턴스
 const slot = q.Slot<<Instance>>():List(data, function(ctx: any): (any, any)
     if ctx.Item == q.KeyGone then
-        return nil, ctx.UserData
+        return nil
     end
     return ctx.Prev or makeElement(), ctx.UserData
 end, function(item)

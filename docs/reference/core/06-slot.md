@@ -656,7 +656,7 @@ print(slot.Length:Get(), slot:Get(2) == first)
 --> 2 true
 ```
 
-**더 알고 싶다면** — [시작하기 15장](../../getting-started/15-lists.md), 긴 목록은 [`Slot:List`로 긴 목록 다루기](../../how-to/03-long-lists-and-windowing.md)
+**더 알고 싶다면** — [시작하기 15장](../../getting-started/15-lists.md), 긴 목록은 [수천 줄짜리 목록 만들기](../../how-to/03-long-lists-and-windowing.md)
 
 ---
 
@@ -857,7 +857,7 @@ print(box:GetChildren()[2] == b)
 --> true
 ```
 
-**더 알고 싶다면** — [시작하기 15장 4절](../../getting-started/15-lists.md#4-잠시-떼어-두기--qdetach), [`Slot:List`로 긴 목록 다루기](../../how-to/03-long-lists-and-windowing.md)
+**더 알고 싶다면** — [시작하기 15장 4절](../../getting-started/15-lists.md#4-잠시-떼어-두기--qdetach), [수천 줄짜리 목록 만들기](../../how-to/03-long-lists-and-windowing.md)
 
 ---
 
