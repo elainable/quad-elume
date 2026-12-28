@@ -266,7 +266,7 @@ do
 end
 
 print()
-print("=== 12. UIStroke - 바깥쪽 테두리, UICorner를 따라 둥글게, Enabled ===")
+print("=== 12. UIStroke - 바깥쪽 테두리, UICorner를 따라 둥글게, Enabled, 글자에는 외곽선 ===")
 do
     const enabled = quad.Source(true)
     const root = window(frame(10, {
@@ -282,6 +282,21 @@ do
 
     enabled:Set(false)
     assert(fake.render(root, "rect") == "rect 10 10 10 10 0 4", "a disabled UIStroke draws nothing")
+
+    -- on text, Contextual outlines the letters with copies under the text; Border keeps the box
+    const mode = quad.Source("Contextual")
+    const label = window(quad.Elem "TextLabel" {
+        Text = "ab",
+        TextSize = 10,
+        BackgroundTransparency = 1,
+        quad.Elem "UIStroke" { Color = Color3.new(1, 0, 0), ApplyStrokeMode = mode },
+    })
+    const texts = string.split(fake.render(label, "text", "color", "rect"), "\n")
+    assert(texts[1] == "color 1 0 0 1" and #texts == 1 + 8 + 2, `eight copies around one pixel: {#texts}`)
+    assert(texts[#texts - 1] == "color 0 0 0 1" and texts[#texts] == "text system ab 90 20 10", "the text goes on top")
+    mode:Set("Border")
+    const border = fake.render(label, "text", "rect")
+    assert(border == "rect -1 -1 202 52 0 0 1\ntext system ab 90 20 10", border)
     print("PASS")
 end
 

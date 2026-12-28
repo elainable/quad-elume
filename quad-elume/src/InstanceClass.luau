@@ -122,12 +122,15 @@ export type UIListLayout = {
     VerticalAlignment: VerticalAlignment,
 }
 
+export type ApplyStrokeMode = "Contextual" | "Border"
+
 export type UIStroke = {
     Name: string,
     Color: Color3,
     Thickness: number,
     Transparency: number,
     Enabled: boolean,
+    ApplyStrokeMode: ApplyStrokeMode,
 }
 
 export type InstanceClassMap = {
@@ -360,6 +363,7 @@ export type UIStrokeProps = {
     Thickness: Field<number>,
     Transparency: Field<number>,
     Enabled: Field<boolean>,
+    ApplyStrokeMode: Field<ApplyStrokeMode>,
 }
 
 export type InstancePropsMap = {
@@ -463,6 +467,7 @@ const InstanceClass: InstanceClassMap = {
         Thickness = 1,
         Transparency = 0,
         Enabled = true,
+        ApplyStrokeMode = "Contextual",
     },
 }
 

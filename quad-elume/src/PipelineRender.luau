@@ -61,12 +61,17 @@ const function drawPlaced(p: Placed)
         gfx.rect(p.x, p.y, p.w, p.h, 0, radius)
     end
 
-    if p.stroke then
-        drawStroke(p, p.stroke, radius)
+    const isText = inst.ClassName == "TextLabel" or inst.ClassName == "TextButton"
+    -- like Roblox, a Contextual stroke outlines the text of a text object and the box of anything else
+    const stroke = p.stroke
+    const strokesText = stroke ~= nil and isText and stroke.ApplyStrokeMode == "Contextual"
+
+    if stroke and not strokesText then
+        drawStroke(p, stroke, radius)
     end
 
-    if inst.ClassName == "TextLabel" or inst.ClassName == "TextButton" then
-        PipelineRenderText(inst :: any, p.x, p.y, p.w, p.h)
+    if isText then
+        PipelineRenderText(inst :: any, p.x, p.y, p.w, p.h, if strokesText then stroke else nil)
     elseif inst.ClassName == "ImageLabel" or inst.ClassName == "ImageButton" then
         PipelineRenderImage(inst :: any, p.x, p.y, p.w, p.h, 0, radius)
     end

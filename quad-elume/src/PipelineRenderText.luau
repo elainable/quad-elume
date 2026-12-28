@@ -76,7 +76,27 @@ const function scaledSize(label: Instance.Instance<"TextLabel">, font: gfx.Font,
     return low
 end
 
-return function(label: Instance.Instance<"TextLabel">, x: number, y: number, w: number, h: number)
+-- A UIStroke on text is drawn as copies of the text around a circle under it, about one pixel apart
+const function drawOutline(font: gfx.Font, placed: { { line: string, x: number, y: number } }, size: number, stroke: Instance.Instance<"UIStroke">, alpha: number)
+    const thickness = stroke.Thickness
+    if not stroke.Enabled or thickness <= 0 or stroke.Transparency >= 1 then
+        return
+    end
+
+    const color = stroke.Color
+    gfx.color(color.R, color.G, color.B, alpha * (1 - stroke.Transparency))
+
+    const steps = math.max(8, math.ceil(2 * math.pi * thickness))
+    for step = 1, steps do
+        const angle = 2 * math.pi * step / steps
+        const dx, dy = math.cos(angle) * thickness, math.sin(angle) * thickness
+        for _, p in placed do
+            gfx.text(font, p.line, p.x + dx, p.y + dy, size)
+        end
+    end
+end
+
+return function(label: Instance.Instance<"TextLabel">, x: number, y: number, w: number, h: number, stroke: Instance.Instance<"UIStroke">?)
     if label.Text == "" or label.TextTransparency >= 1 then
         return
     end
@@ -92,9 +112,7 @@ return function(label: Instance.Instance<"TextLabel">, x: number, y: number, w: 
         elseif label.TextYAlignment == "Bottom" then y + h - textH
         else y + (h - textH) / 2
 
-    const color = label.TextColor3
-    gfx.color(color.R, color.G, color.B, 1 - label.TextTransparency)
-
+    const placed = {}
     for _, line in lines do
         const lineW = gfx.measure(font, line, size)
         const lineX = if label.TextXAlignment == "Left"
@@ -102,7 +120,18 @@ return function(label: Instance.Instance<"TextLabel">, x: number, y: number, w: 
             elseif label.TextXAlignment == "Right" then x + w - lineW
             else x + (w - lineW) / 2
 
-        gfx.text(font, line, lineX, lineY, size)
+        table.insert(placed, { line = line, x = lineX, y = lineY })
         lineY += lineH
+    end
+
+    const alpha = 1 - label.TextTransparency
+    if stroke then
+        drawOutline(font, placed, size, stroke, alpha)
+    end
+
+    const color = label.TextColor3
+    gfx.color(color.R, color.G, color.B, alpha)
+    for _, p in placed do
+        gfx.text(font, p.line, p.x, p.y, size)
     end
 end
