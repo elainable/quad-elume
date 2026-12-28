@@ -300,7 +300,7 @@ const locked = q.Source(false)
 const live = Toggle { Disabled = locked, Width = 160 }
 ```
 
-`boolState`와 `numberState`를 제네릭 함수 하나(`asState<T>`)로 합치지는 않습니다. State를 넘긴 호출에서 결과를 `q.State<boolean>`으로 받는 줄이 타입 에러가 됩니다(luau-lsp 1.70.1 기준). 쓰는 타입은 불린, 숫자, 문자열 정도라 타입마다 하나씩 둡니다.
+`boolState`와 `numberState`를 제네릭 함수 하나(`asState<T>`)로 합치지는 않습니다. State를 넘긴 호출에서 결과를 `q.State<boolean>`으로 받는 줄이 타입 에러가 됩니다(luau-lsp 1.70.1 기준). 쓰는 타입은 불리언, 숫자, 문자열 정도라 타입마다 하나씩 둡니다.
 
 값의 타입까지 제네릭으로 받는 컴포넌트(`RadioButton<T>`, `Combo<T>`)를 라이브러리로 내놓는다면 받는 법이 따로 있습니다. [확장 02. 제네릭 컴포넌트의 타입](../extend/02-generic-component-types.md)을 봅니다.
 

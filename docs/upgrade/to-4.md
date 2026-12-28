@@ -53,7 +53,7 @@ end, key)
 
 필드는 `ctx.Item`, `ctx.Index`, `ctx.Offset`, `ctx.Prev`, `ctx.UserData`입니다. 돌려주는 값은 전과 같습니다. `:Single`의 옛 모양은 `index`가 없는 넷(`item, offset, prev, ud`)이었으니 자리를 헷갈리지 않게 필드 이름으로 옮깁니다.
 
-**`blocker.IsBlocked`와 `blocker:IsOn()`이 `blocker.Blocking`이 됐습니다.** `:IsOn()`은 없는 메소드라 에러가 나지만, `.IsBlocked`는 `nil`이 되어 `if blocker.IsBlocked then`이 늘 거짓이 됩니다. (3.3.0)
+**`blocker.IsBlocked`와 `blocker:IsOn()`이 `blocker.Blocking`이 됐습니다.** `:IsOn()`은 없는 메서드라 에러가 나지만, `.IsBlocked`는 `nil`이 되어 `if blocker.IsBlocked then`이 늘 거짓이 됩니다. (3.3.0)
 
 ## 3. 원소를 만드는 표기
 
@@ -126,7 +126,7 @@ local card = Frame {
 
 **`:Compute`의 계산 함수가 자기 값을 읽을 수 없습니다.** 돌고 도는 의존성은 전에는 스택 오버플로였고, 이제 읽는 줄에서 `Compute fn is already running for this value`로 알려 줍니다. 계산 함수가 에러를 던진 뒤 같은 값을 다시 읽어도 이 에러입니다. 다시 계산하게 하려면 위쪽 값을 고쳐 `:Set`한 뒤 읽습니다.
 
-**`q.Effect`의 함수는 정리 함수나 `nil`만 돌려줄 수 있습니다.** 연결 객체를 그대로 돌려주던 코드는 `return function() conn:Disconnect() end`로 감쌉니다.
+**`q.Effect`의 함수는 뒤처리 함수나 `nil`만 돌려줄 수 있습니다.** 연결 객체를 그대로 돌려주던 코드는 `return function() conn:Disconnect() end`로 감쌉니다.
 
 **`q.Claim`이 맞지 않는 트리를 거부합니다.** 이름은 맞는데 클래스가 다른 자식(`TextLabel`로 적었는데 실제로는 `ImageLabel`)은 전에는 통과할 수 있었습니다. 이미 quad가 가진 Instance가 섞인 트리도 거부합니다.
 
@@ -175,15 +175,15 @@ local card = Frame {
 
 생성 모듈의 이름 `Declaration`, `DeclarationMapper`, `PropTypes`, `OnChangeFn`, `OutFn`은 없어졌습니다. (3.4.0)
 
-`ModifierInto<Frame>`은 옛 `IntoFrame`과 달리 메소드가 없는 표시입니다. 받은 쪽에서 메소드를 부르려면 `Modifier<Frame>`으로 받습니다. 직접 만든 클래스의 Modifier는 넘기는 쪽에서 `:AsTextButton()`처럼 내려서 넘깁니다. (3.4.0)
+`ModifierInto<Frame>`은 옛 `IntoFrame`과 달리 메서드가 없는 표시입니다. 받은 쪽에서 메서드를 부르려면 `Modifier<Frame>`으로 받습니다. 직접 만든 클래스의 Modifier는 넘기는 쪽에서 `:AsTextButton()`처럼 내려서 넘깁니다. (3.4.0)
 
 그 밖에 주석을 고쳐야 할 수 있는 자리입니다.
 
 - `q.OnChange "Frame" "Parent"`의 콜백 인자와 `AncestryChanged`의 `parent` 인자는 `Instance?`입니다. 트리에서 빠질 때 `nil`이 옵니다. (3.3.0)
 - `slot.Length`, `slot.Offset`, `ctx.Offset`은 읽기 전용 `State<number>`입니다. (3.3.0)
-- `Effect`의 정리 함수 타입은 `(dying: boolean) -> ()`입니다. 인자를 받지 않는 함수를 그대로 넘기는 것은 됩니다. (3.3.0)
+- `Effect`의 뒤처리 함수 타입은 `(dying: boolean) -> ()`입니다. 인자를 받지 않는 함수를 그대로 넘기는 것은 됩니다. (3.3.0)
 - `Provider<T>`는 넣는 값의 타입이 열쇠의 타입과 정확히 같아야 합니다. (3.3.0)
-- `ref.Value`나 `observer.Subscribed`처럼 읽기만 하는 필드에는 직접 대입할 수 없습니다. `ref:Set(v)` 같은 메소드를 씁니다. (3.3.0)
+- `ref.Value`나 `observer.Subscribed`처럼 읽기만 하는 필드에는 직접 대입할 수 없습니다. `ref:Set(v)` 같은 메서드를 씁니다. (3.3.0)
 - 옵션 타입을 주석으로 단 테이블은 만든 뒤에 필드를 고칠 수 없습니다. 필드가 읽기 전용입니다. (3.3.0)
 - Modifier의 변환 함수가 받는 `old`와 `mod:Peek`의 결과는 읽기만 되는 모양입니다. State라면 `:Get`만 됩니다. (3.4.0)
 - `Draggable` 같은 옛 프로퍼티 몇 개가 타입에서 빠졌습니다. 남은 것은 `Font`, `Transparency`, `FontSize`, `TextWrap`입니다. (3.3.0)
@@ -198,7 +198,7 @@ local card = Frame {
 - `getBlocker`는 공개 표면에서 빠졌습니다. (3.3.0)
 - 내장 핸들러의 이름 `StoreBind`가 `StateHandler`가 됐습니다. `q.Dispatch.listHandlers()`의 이름을 비교하던 코드만 해당합니다. (3.3.0)
 - `q.Backend.bindLifetime`은 숫자나 문자열 같은 원시값을 받지 않습니다(`Quad0265`). (3.3.0)
-- `quad_types`의 `Brand()`가 돌려주는 객체의 메소드가 `:register`, `:is`에서 `:Register`, `:Is`가 됐습니다. (3.3.0)
+- `quad_types`의 `Brand()`가 돌려주는 객체의 메서드가 `:register`, `:is`에서 `:Register`, `:Is`가 됐습니다. (3.3.0)
 - `quad_error`와 `type_version_check`는 4.0.0부터 quad와 따로 버전이 올라갑니다. 의존성으로 따라 들어오므로 직접 적을 일은 없습니다. `type_version_check`의 버전 패턴을 직접 쓰는 경우에는 그 패키지의 변경 이력을 봅니다.
 
 자세한 것은 [3.3.0 변경 이력](/changelog-versions/version/3-3-0/)에 있습니다.
