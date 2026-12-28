@@ -51,6 +51,38 @@ const changelogPath = fileURLToPath(new URL('../../CHANGELOG.md', import.meta.ur
 const CHANGELOG_VERSIONS = [...readFileSync(changelogPath, 'utf8').matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1]);
 if (CHANGELOG_VERSIONS.length === 0) throw new Error(`astro.config: no version headings in ${changelogPath}`);
 
+/**
+ * Builds the changelog sidebar's groups, one per major version, newest first.
+ * A group opens with the upgrade guide from the previous major (when docs/upgrade/to-<major>.md exists),
+ * then lists that major's releases. Only the newest major starts expanded.
+ */
+function changelogMajorGroups() {
+	// Bucket the releases by major, keeping the changelog's newest-first order
+	const byMajor = new Map();
+	for (const version of CHANGELOG_VERSIONS) {
+		const major = Number(version.split('.')[0]);
+		if (!byMajor.has(major)) byMajor.set(major, []);
+		byMajor.get(major).push(version);
+	}
+
+	const latest = CHANGELOG_VERSIONS[0];
+	return [...byMajor].map(([major, versions]) => {
+		const items = [];
+
+		// Upgrade guide first: it is what a reader arriving from the previous major needs
+		const guide = fileURLToPath(new URL(`../upgrade/to-${major}.md`, import.meta.url));
+		if (existsSync(guide)) items.push({ slug: `upgrade/to-${major}`, label: `${major - 1}.x에서 올라오기` });
+
+		for (const version of versions) {
+			items.push({
+				label: version === latest ? `${version} (최신)` : version,
+				link: `/changelog-versions/version/${version.replaceAll('.', '-')}/`,
+			});
+		}
+		return { label: `${major}.x`, collapsed: !versions.includes(latest), items };
+	});
+}
+
 // https://astro.build/config
 export default defineConfig({
 	// [2026-09-10] Cloudflare Pages(Wrangler 직접 업로드)로 배포 — 루트 base. 커스텀 도메인 quad.qwreey.moe(사용자 결정 2026-09-10) — sitemap·canonical의 절대 URL만 여기서 나온다. 프리뷰 URL(*.quad-docs.pages.dev)은 그대로 열린다(DEPLOY.md).
@@ -203,10 +235,8 @@ export default defineConfig({
 								// 사이드바에서 사라진다 → CHANGELOG.md의 `## [x.y.z]` 헤딩을 설정 시점에 읽어 항목을 직접 만든다: 맨 위 '전체 버전',
 								// 그 다음 `<최신> (최신)`, 이어서 옛 버전들. 슬러그는 플러그인 규칙(점→하이픈)과 같다. 대괄호 없는 절(2.x)은 전체 버전에서.
 								...makeChangelogsSidebarLinks([{ type: 'all', base: 'changelog-versions', label: '전체 버전' }]),
-								...CHANGELOG_VERSIONS.map((v, i) => ({
-									label: i === 0 ? `${v} (최신)` : v,
-									link: `/changelog-versions/version/${v.replaceAll('.', '-')}/`,
-								})),
+								// 메이저마다 접히는 묶음 하나 - 그 메이저만 보는 사람에게 다른 메이저의 버전이 잡음이 되지 않게
+								...changelogMajorGroups(),
 							],
 						},
 					],

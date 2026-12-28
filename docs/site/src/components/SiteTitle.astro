@@ -6,7 +6,8 @@ import { Icon } from '@astrojs/starlight/components';
 
 // Top-level sections that are not documentation chapters sit in the header, apart from the sidebar.
 const path = Astro.url.pathname;
-const inChangelog = path.startsWith('/changelog');
+// Upgrade guides sit in the changelog's sidebar, so they count as that section
+const inChangelog = path.startsWith('/changelog') || path.startsWith('/upgrade');
 const sections = [
 	{ label: '문서', href: '/getting-started/00-installation/', icon: 'open-book', current: !inChangelog && path !== '/' },
 	{ label: '변경 이력', href: '/changelog-versions/', icon: 'history', current: inChangelog },
