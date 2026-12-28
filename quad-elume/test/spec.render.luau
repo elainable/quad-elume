@@ -277,6 +277,14 @@ do
     const drawn = fake.render(root, "color", "rect")
     assert(drawn == "color 0.6392156862745098 0.6352941176470588 0.6470588235294118 1\nrect 10 10 10 10 0 4\ncolor 1 0 0 0.5\nrect 8 8 14 14 0 6 2", drawn)
 
+    const padded = window(quad.Elem "TextLabel" {
+        Text = "ab",
+        TextSize = 10,
+        TextXAlignment = "Left",
+        quad.Elem "UIPadding" { PaddingLeft = quad.UDim.new(0, 7) },
+    })
+    assert(fake.render(padded, "text") == "text system ab 7 20 10", "UIPadding moves the text in")
+
     const square = window(frame(10, { quad.Elem "UIStroke" {} }))
     assert(fake.render(square, "rect") == "rect 0 0 10 10 0 0\nrect -1 -1 12 12 0 0 1", fake.only("rect"))
 

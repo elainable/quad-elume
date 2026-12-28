@@ -13,6 +13,7 @@ type TextBox = Instance.Instance<"TextBox">
 type UIStroke = Instance.Instance<"UIStroke">
 type Placed = PipelineLayout.Placed
 type Layout = PipelineTextLayout.Layout
+type Rect = PipelineLayout.Rect
 
 -- Seconds the caret stays on, then off
 const BLINK = 0.5
@@ -26,6 +27,9 @@ local dragging = false
 local blinkFrom = 0
 -- the IME takes keys while it composes, and the key that ends a composition comes a frame later
 local composedLastFrame = false
+
+-- How far long one-line text in each box is slid left, in pixels
+const scrolls: { [TextBox]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 --#region Text positions
 
@@ -93,8 +97,56 @@ end
 
 --#region Layout
 
-const function layoutOf(box: TextBox, text: string, p: Placed): Layout
-    return PipelineTextLayout(box, text, p.x, p.y, p.w, p.h)
+-- One line of text wider than the box slides left, as far as keeps the caret inside when one is
+-- given; every position then shifts with it, so clicks and the caret agree with what is drawn
+-- The box text goes in: inside its UIPadding when it has one, like Roblox
+const function areaOf(p: Placed): Rect
+    return p.content or { x = p.x, y = p.y, w = p.w, h = p.h }
+end
+
+const function layoutOf(box: TextBox, text: string, p: Placed, caret: number?): Layout
+    const area = areaOf(p)
+    const layout = PipelineTextLayout(box, text, area.x, area.y, area.w, area.h)
+    if box.MultiLine or box.TextWrapped or #layout.lines ~= 1 or area.w < 1 then
+        return layout
+    end
+
+    const line = layout.lines[1]
+    const width = gfx.measure(layout.font, line.text, layout.size)
+    if width <= area.w then
+        scrolls[box] = nil
+        return layout
+    end
+
+    local scroll = scrolls[box] or 0
+    if caret then
+        const at = gfx.measure(layout.font, string.sub(line.text, 1, caret - line.start), layout.size)
+        scroll = math.clamp(scroll, at - area.w + 1, at)
+    end
+    scroll = math.clamp(scroll, 0, width - area.w + 1)
+    scrolls[box] = scroll
+    line.x = area.x - scroll
+    return layout
+end
+
+const function intersect(outer: Rect?, inner: Rect): Rect
+    if outer == nil then
+        return inner
+    end
+
+    const x = math.max(outer.x, inner.x)
+    const y = math.max(outer.y, inner.y)
+    const right = math.min(outer.x + outer.w, inner.x + inner.w)
+    const bottom = math.min(outer.y + outer.h, inner.y + inner.h)
+    return { x = x, y = y, w = math.max(right - x, 0), h = math.max(bottom - y, 0) }
+end
+
+const function setClip(rect: Rect?)
+    if rect then
+        gfx.clip(rect.x, rect.y, rect.w, rect.h)
+    else
+        gfx.clip()
+    end
 end
 
 -- The line the position is on; a position at the end of a line stays on it
@@ -198,6 +250,7 @@ const function release(enterPressed: boolean)
 
     focused = nil
     dragging = false
+    scrolls[box] = nil
     input.ime()
     box.CursorPosition = -1
     box.SelectionStart = -1
@@ -373,7 +426,7 @@ function PipelineTextBox.frame(p: Placed?, x: number, y: number)
     box.CursorPosition = cursor
     box.SelectionStart = if anchor ~= cursor then anchor else -1
 
-    const caretX, caretY = caretAt(layoutOf(box, box.Text, p), cursor)
+    const caretX, caretY = caretAt(layoutOf(box, box.Text, p, cursor), cursor)
     input.ime(caretX, caretY, 1, layoutOf(box, "", p).lineH)
 end
 
@@ -393,7 +446,9 @@ function PipelineTextBox.draw(p: Placed, stroke: UIStroke?)
 
     if text == "" then
         if box.PlaceholderText ~= "" then
-            PipelineRenderText(layoutOf(box, box.PlaceholderText, p), box.PlaceholderColor3, box.TextTransparency, stroke)
+            const area = areaOf(p)
+            const layout = PipelineTextLayout(box, box.PlaceholderText, area.x, area.y, area.w, area.h)
+            PipelineRenderText(layout, box.PlaceholderColor3, box.TextTransparency, stroke)
         end
     end
 
@@ -401,9 +456,15 @@ function PipelineTextBox.draw(p: Placed, stroke: UIStroke?)
         return
     end
 
-    const layout = layoutOf(box, text, p)
+    const layout = layoutOf(box, text, p, if isFocused then caret + #composition else nil)
     const color = box.TextColor3
     const alpha = 1 - box.TextTransparency
+
+    -- slid text is cut at the box; gfx.clip is on the screen, so a turned box is left uncut
+    const clipped = scrolls[box] ~= nil and #p.rotations == 0
+    if clipped then
+        setClip(intersect(p.clip, areaOf(p)))
+    end
 
     if isFocused and composition == "" and cursor ~= anchor then
         const from, to = selection()
@@ -417,21 +478,23 @@ function PipelineTextBox.draw(p: Placed, stroke: UIStroke?)
         PipelineRenderText(layout, color, box.TextTransparency, stroke)
     end
 
-    if not isFocused then
-        return
+    if isFocused then
+        gfx.color(color.R, color.G, color.B, alpha)
+
+        if composition ~= "" then
+            eachSpan(layout, caret, caret + #composition, function(x, y, w)
+                gfx.rect(x, y + layout.lineH - 1, w, 1, 0, 0)
+            end)
+        end
+
+        if math.floor((time.elapsed() - blinkFrom) / BLINK) % 2 == 0 then
+            const x, y = caretAt(layout, caret + #composition)
+            gfx.rect(x, y, 1, layout.lineH, 0, 0)
+        end
     end
 
-    gfx.color(color.R, color.G, color.B, alpha)
-
-    if composition ~= "" then
-        eachSpan(layout, caret, caret + #composition, function(x, y, w)
-            gfx.rect(x, y + layout.lineH - 1, w, 1, 0, 0)
-        end)
-    end
-
-    if math.floor((time.elapsed() - blinkFrom) / BLINK) % 2 == 0 then
-        const x, y = caretAt(layout, caret + #composition)
-        gfx.rect(x, y, 1, layout.lineH, 0, 0)
+    if clipped then
+        setClip(p.clip)
     end
 end
 

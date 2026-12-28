@@ -25,6 +25,8 @@ export type Placed = {
     rotations: { Rotation },
     -- its UIStroke child, if any
     stroke: Instance.Instance<"UIStroke">?,
+    -- the box inside its UIPadding, where text goes; nil without one
+    content: Rect?,
     -- true for the entry that draws a ScrollingFrame's bar over its children; input skips it
     bar: boolean?,
 }
@@ -244,7 +246,8 @@ function place(inst: Instance.Instance, parent: Rect, clip: Rect?, rotations: { 
     end
 
     const modifiers = modifiersOf(inst)
-    table.insert(out, { inst = inst, x = x, y = y, w = w, h = h, clip = clip, rotations = rotations, stroke = modifiers.stroke })
+    const content = if modifiers.padding then pad(box, modifiers.padding) else nil
+    table.insert(out, { inst = inst, x = x, y = y, w = w, h = h, clip = clip, rotations = rotations, stroke = modifiers.stroke, content = content })
 
     if inst.ClassName ~= "ScrollingFrame" then
         placeChildren(inst, box, if inst.ClipsDescendants then intersect(clip, box) else clip, rotations, out, modifiers)

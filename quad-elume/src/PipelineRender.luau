@@ -80,7 +80,9 @@ const function drawPlaced(p: Placed)
     elseif isText then
         const label: Instance.Instance<"TextLabel"> = inst :: any
         if label.Text ~= "" and label.TextTransparency < 1 then
-            const layout = PipelineTextLayout(label, label.Text, p.x, p.y, p.w, p.h)
+            -- like Roblox, a UIPadding moves the text in
+            const area = p.content or p
+            const layout = PipelineTextLayout(label, label.Text, area.x, area.y, area.w, area.h)
             PipelineRenderText(layout, label.TextColor3, label.TextTransparency, textStroke)
         end
     elseif className == "ImageLabel" or className == "ImageButton" then

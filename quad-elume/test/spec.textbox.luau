@@ -3,7 +3,8 @@
 	else, Enter on one line, or Escape lets it go. While focused it takes typed text and the IME's
 	composition, edit and move keys (with Ctrl for words and Shift to select), Ctrl+A/C/X/V, and drag
 	selection. Positions are bytes, moved a whole UTF-8 character at a time. Events follow Roblox (Focused,
-	FocusLost(enterPressed)), plus TextChanged(text) since there is no OnChange here.
+	FocusLost(enterPressed)), plus TextChanged(text) since there is no OnChange here. One line wider than
+	the box slides to keep the caret in view and is cut at the box.
 	The fake font is 10 pixels per byte and as tall as its size.
 ]]
 
@@ -242,6 +243,32 @@ do
     visible:Set(false)
     fake.frame(root, 700, 500)
     assert(take() == "lost false", "hiding the box lets go")
+    print("PASS")
+end
+
+print()
+print("=== 8. 가로 스크롤 - 칸보다 긴 한 줄은 캐럿이 보이게 밀리고, 칸에서 잘림 ===")
+do
+    const alphabet = "abcdefghijklmnopqrstuvwxyz"
+    const input = box({ Text = alphabet })
+    const root = window(input)
+    assert(fake.render(root, "text", "clip") == `clip 0 0 200 50\ntext system {alphabet} 0 20 10\nclip`, "cut at the box")
+
+    fake.now = 0
+    fake.click(root, 199, 25)
+    fake.key(root, "end")
+    const atEnd = fake.render(root, "text", "clip", "rect 199")
+    assert(atEnd == `clip 0 0 200 50\ntext system {alphabet} -61 20 10\nrect 199 20 1 10 0 0\nclip`, atEnd)
+
+    fake.click(root, 100, 25)
+    assert(input.CursorPosition == 17, `a click lands on what is shown: {input.CursorPosition}`)
+    fake.key(root, "home")
+    assert(string.find(fake.render(root, "text"), `{alphabet} 0 20`, 1, true) ~= nil, "home slides back")
+
+    const multi = box({ Text = alphabet, MultiLine = true })
+    const second = window(multi)
+    assert(fake.render(second, "clip") == "", "MultiLine does not slide or cut")
+    blur(root)
     print("PASS")
 end
 
