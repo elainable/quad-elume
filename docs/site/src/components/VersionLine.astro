@@ -1,14 +1,17 @@
 ---
 // [2026-09-11 사용자] 랜딩 히어로 아래 한 줄 — 현재 릴리즈와 메인 패키지(quad_base) 링크. 버전 소스는 ../version.ts.
+// 함께 게시되는 패키지 목록은 설치 쪽(시작하기 00)이 맡는다.
 import { QUAD_VERSION, PESDE_PACKAGE, PESDE_URL } from '../version';
 ---
 
 <p class="version-line">
-	현재 릴리즈 <strong translate="no">v{QUAD_VERSION}</strong> — pesde
-	<a href={PESDE_URL} translate="no"><code>{PESDE_PACKAGE}</code></a>
-	(백엔드 <code>quad_roblox</code>와 타입 <code>quad_types</code>도 같은 버전으로 함께 게시됩니다) ·
-	<a href="/changelog/">변경 이력</a>
-	<br />이 문서는 개발 중 코드를 기준으로 씁니다 — 게시된 릴리즈에 아직 없는 것은 <a href="/changelog/#unreleased">변경 이력의 Unreleased 절</a>에 있습니다.
+	<strong translate="no">v{QUAD_VERSION}</strong> ·
+	<a href={PESDE_URL} translate="no">pesde에서 보기</a> ·
+	<a href="/changelog-versions/">변경 이력</a>
+	<br />
+	<span class="version-note">
+		문서는 개발 중인 코드를 따라갑니다. 아직 릴리즈되지 않은 것은 <a href="/changelog/#unreleased">여기</a>에 모여 있습니다.
+	</span>
 </p>
 
 <style>
@@ -17,5 +20,9 @@ import { QUAD_VERSION, PESDE_PACKAGE, PESDE_URL } from '../version';
 		color: var(--sl-color-gray-2);
 		font-size: var(--sl-text-sm);
 		margin-top: -0.5rem;
+	}
+	.version-note {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
 	}
 </style>
