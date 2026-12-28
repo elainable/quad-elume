@@ -380,37 +380,17 @@ const card = q.Elem "Frame" {
 
 ## 7. strict 체크리스트
 
-2.x 코드를 직역하면 아래 열아홉 가지에서 막힙니다. 진단 문구는 실제로 나오는 문자열의 머리 부분입니다(3.4.0 표면에서 확인한 문구입니다).
+`--!strict`를 켜면 2.x 코드를 그대로 옮긴 곳이 타입 검사에서 막힙니다. 2.x에서 온 코드에서만 만나는 것은 아래 셋입니다.
 
 | 2.x 직역 모양 | 진단 | 처방 |
 |---|---|---|
-| 프로퍼티 자리에 인라인 무주석 `:Compute` | 진단이 나지 않습니다(3.4.0 — 3.3에선 `Expected this to be '(StateData<number>, UDim2?, ...any) -> UDim2' …`가 났습니다). 다만 **`:Compute` 결과의 반환 타입은 어느 꼴로 써도 프로퍼티 타입과 대조되지 않습니다** — `Position = n:Compute(function(h) return h:Get() end)`(숫자)도 통과합니다 | 콜백 파라미터에 `q.StateData<T>` 주석을 붙여 콜백 안을 검사받고, 반환 타입은 손으로 프로퍼티에 맞추세요 |
-| `q.Slot()` — 타입 인자 없음 | `… but got 'Slot<unknown>'` | `q.Slot<<Instance>>()`. **홑화살괄호 `q.Slot<Instance>()`는 문법 오류입니다** |
-| `q.OnCreated(function(inst: Frame) end)` — 콜백 파라미터에 타입 주석 | `Type functions do not currently support types of the form '*error-type*'` | `q.OnCreated<<Frame>>(fn)` (`OnRendered`도 같음) |
-| `q.OnCreated(function(inst) end)` — 콜백 파라미터가 완전 무주석 | 진단이 나지 않습니다 — 조용히 통과하지만 `inst`가 특화 타입을 얻지 못해 자동완성이 안 뜹니다 | 위와 똑같이 `q.OnCreated<<Frame>>(fn)` |
 | 타입 표면에 없는 키(2.x의 `Corner`/`PaddingAllOffset`/`Scale`) | `Expected this to be 'number', but got '"Corner"'` + 배열 유니언 불일치 한 줄 | 두 줄짜리 이 모양은 "그런 프로퍼티가 없다"는 뜻입니다(키가 배열 인덱스로 오독됩니다). `UICorner`/`UIPaddingOffset`/`UIScale` 숏핸드로 바꾸세요 |
 | 이벤트 콜백 첫 인자에 `self`(예: `Activated`) | `Expected this to be '(((InputObject, number) -> ()) \| { read __quadNone: true } \| { read __quadState: true, … })?' but got '(InputObject, number, unknown) -> ()'` | `self`를 지우고 엔진 그대로의 인자 수·순서로 맞추세요 — **정확히 2개로만 줄이면**(`function(self, inputObject)`) **진단 없이 통과합니다**: 양방향 추론이 `self`를 `InputObject`, 둘째를 `number`(clickCount)에 맞춰버려 런타임에 인자가 한 칸 밀립니다. `self` 없이 `function(inputObject, clickCount)`로 쓰세요 |
-| `Frame`에 `Activated` | `Expected this to be 'number', but got '"Activated"'` | `TextButton` / `ImageButton` 같은 `GuiButton` 계열로 |
-| 숫자 키 자리에 `nil`이 들어감 | `` `nil` is not a subtype of `Instance \| { read __quadSlot: true, … } \| …` `` | `props.Modifier or q.None` |
-| 미리 만들어둔 props 테이블을 `q.Elem "Frame" (props)` | `Expected this to be '{ [number]: Instance | … }'` … ``Expected property `Name` to be exactly `{ read __quadState: true, read __quadStateValue: string }`, but got `string` `` | 양방향 추론은 **리터럴 자리에서만** 삽니다. 테이블 리터럴로 직접 쓰세요 |
-| 자식 배열 변수를 `q.Elem "ScreenGui" (children)` | 같은 계열의 파라미터 불일치 | `q.Elem "ScreenGui" { table.unpack(children) }` — 리터럴의 **마지막** 원소일 때만 전부 펼쳐집니다 |
-| `q.Store()` 뒤 `store.Text = v` | `Cannot add property 'Text' to table '{ } & { Names: …, Of: … }'` | `defaults`에 선언하거나 `store:Of<<string>>("Text")` |
-| `State<Frame>`을 `State<Instance>` 파라미터에 | `'Frame' is not exactly 'Instance'` (수백 줄) | `State<T>`는 불변입니다. 입력 자리는 prop 타입(`Props<C>`의 공변 마커)으로 선언하세요. **지역 변수 주석만으론 안 됩니다** — 불변 `State`라 `Source<Frame>` 추론이 먼저 굳습니다. 생성자에 타입 인자를 주세요: `q.Source<<Instance>>(q.Elem "Frame"{})` |
-| `Slot:List` updateFn이 먼저 `return nil` | `Expected this to be 'nil', but got 'TextLabel'` | `ctx` 파라미터와 반환 팩을 같이 주석하세요: `function(ctx: RowCtx): (any, RowUD?)`(§5 예제·[레퍼런스 `slot:List`](/reference/core/06-slot/#slotlistdata-updatefn-keyfn-opts)와 같은 모양). 진단은 반환 팩만으로도 사라지지만 그러면 `ctx.Item`의 필드 오타가 검사되지 않습니다. `ctx.Item == q.KeyGone` 검사가 타입을 좁히지 않으므로 그 뒤에서 `ctx.Item :: Row`로 캐스트합니다 |
-| `q.Context.Provider("Theme")` 무캐스트 | prop 자리에서 `Get()` 결과가 `unknown` | `q.Context.Provider<<Theme>>("Theme")` |
-| `q.Ref(nil)` | `… but got 'Ref<nil>'` | `q.Ref<<Frame?>>(nil)` — 타입 인자로 넓힙니다 |
 | `[q.AttrKey("Hp")] = v` (문자 키) | `Expected this to be 'number', but got 'AttrKeyObject'` | 런타임은 정상이지만 타입이 안 열립니다. 숫자 키 자리의 `q.Attr{ Hp = v }` / `q.NumberAttr("Hp", v)`를 쓰세요 |
-| 클래스 맵에 없는 클래스(`q.Elem "Part" {…}`) | `Expected this to be '"Part" & ("BillboardGui" \| "Camera" \| …)'` + `Property '"Part"' does not exist on type 'CreatableMap'` | 기본 맵은 GUI 중심입니다 — `local W = q.ForClasses<<{ Part: Part }>>()` 뒤 `W.Elem "Part" {…}` |
-| `Text = 42` | `Expected this to be '(string \| { read __quadNone: true } \| { read __quadState: true, read __quadStateValue: string })?', but got 'number'` | `tostring(42)` — 암묵 변환은 없습니다 |
-| `Op.Sum(UDim2…)` 같은 비숫자 | `None of the overloads for function that accept 2 arguments are compatible` | 산술·비트 연산자는 숫자 전용입니다. 다른 타입은 `:Compute`로 |
 
-자식 자리에 바로 쓴 콜백은 타입을 적지 않아도 됩니다. `count:Observer(function(t) ... end)`나 `q.PreRef(nil :: Frame?):Callback(function(inst) ... end)`는 인자의 타입이 추론되어 검사됩니다(luau-lsp 1.70.1 기준).
-
-> **`<<T>>` 표기**: quad는 Luau의 **명시적 타입 인자** 문법을 씁니다. 화살괄호가 **둘**입니다 — `q.Slot<<Instance>>()`, `q.OnCreated<<Frame>>(fn)`, `store:Of<<string>>("Text")`, `q.ForClasses<<{ Part: Part }>>()`, `Op.Indexed<<Color3>>("Primary")`, `q.Ref<<Frame?>>(nil)`. 하나만 쓰면 비교 연산으로 파싱돼 문법 오류가 납니다.
+그 밖의 진단은 2.x와 상관없이 나옵니다. `q.Slot()`에 타입 인자가 없을 때, 미리 만든 테이블을 넘길 때, `:Compute` 결과가 검사를 받지 않을 때 같은 것입니다. [타입 검사에서 막힐 때](/how-to/13-type-check-troubleshooting/)에 모아 두었습니다.
 
 > **`Font`는 다시 씁니다 — 다만 레거시입니다.** 타입 표면에 `Font`/`FontSize`/`TextWrap`/`Transparency`가 돌아왔습니다(엔진이 Deprecated·Hidden으로 표시한 프로퍼티를 2.x 마이그레이션용으로 되살린 결정). 2.x 코드를 그대로 옮길 땐 `Font = Enum.Font.GothamMedium`이 타입 검사를 통과하니 먼저 컴파일을 통과시키고, **새로 쓰는 코드와 정리 단계에서는 현행 API인 `FontFace = Font.fromEnum(Enum.Font.GothamMedium)`으로 옮기세요**. ⚠️ 에디터는 이 이름이 레거시라고 경고해 주지 않습니다(자동완성에도 hover에도 표시가 없습니다 — 그 몫은 문서에 있습니다). ⚠️ 같은 인스턴스에 `Font`와 `FontFace`를 섞지 마세요 — 승자가 정해져 있지 않습니다([레퍼런스: `q.Elem`](/reference/roblox/02-elem/#문자-키--프로퍼티와-이벤트) 참고).
-
-> **2.x 코드가 아니어도 이 표를 씁니다.** 위 항목 대부분은 2.x 고유가 아니라 quad를 strict로 쓸 때 나오는 일반 진단입니다. [시작하기](/getting-started/01-setup/)의 화면 코드는 `--!nonstrict` 기준인데, nonstrict에서는 신 솔버가 타입 오류를 거의 알려 주지 않습니다. luau-lsp 1.70.1 기준으로 숫자를 담은 변수를 부르는 `n()`, `TextLabel`의 `Text = 42`, 없는 메소드 호출이 모두 진단 없이 지나갑니다. 시작하기의 컴포넌트 파일들을 strict로 올리면 [01. 여러 화면에서 쓸 버튼 만들기](/how-to/01-component-conventions/) 5절(파생 결과의 타입), 그리고 이 표의 안내만으로 22장 중 16장이 진단 없이 통과합니다. 나머지 여섯 장(05·08·09·11·13·14)은 각 장의 strict 접이가 말하는 우회가 더 필요합니다.
 
 ---
 

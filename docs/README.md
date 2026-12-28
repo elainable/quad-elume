@@ -73,11 +73,12 @@
 - [`04-network-and-input-bridge.md`](./how-to/04-network-and-input-bridge.md) — `RemoteEvent`·`UserInputService`를 `Source:Set`으로 격리, `Effect` cleanup과 생명주기 훅.
 - [`05-theme-and-dynamic-styling.md`](./how-to/05-theme-and-dynamic-styling.md) — 다크 테마와 라이트 테마: 색에 역할 이름을 붙인 토큰(`q.Operator.Indexed`로 팔레트에서 읽고 `q.Animate`로 부드럽게), 토큰을 `Modifier`와 프로퍼티에 쓰기, 스위치 하나로 화면 전체 바꾸기.
 - [`07-studio-ui-binding-and-claim.md`](./how-to/07-studio-ui-binding-and-claim.md) — Studio에서 만든 UI에 동작 붙이기: `q.Claim`과 `q.Mapper`로 카드에 글자와 이벤트 붙이기, 템플릿을 복사해 목록으로, 창 안에 슬롯 넣기, 맡길 수 없는 것.
-- [`08-migrating-from-v1.md`](./how-to/08-migrating-from-v1.md) — quad 2.x(`Init(id)`/`Class "Frame"`/`Store.GetStore`)에서의 이관: 툴체인 플래그, 개념 대응표, 제거된 기능과 경로, strict 블로커 표.
+- [`08-migrating-from-v1.md`](./how-to/08-migrating-from-v1.md) — quad 2.x(`Init(id)`/`Class "Frame"`/`Store.GetStore`)에서의 이관: 툴체인 플래그, 개념 대응표, 제거된 기능과 경로, 2.x 코드에서만 만나는 타입 진단 셋.
 - [`09-overlays-modal-toast.md`](./how-to/09-overlays-modal-toast.md) — 떠 있는 것 열고 닫기: `Visible` 유지 vs 조건부 자식(`State<Instance?>`)으로 모달을 열고 닫기, `q.Context`로 깊은 트리거에서 뿌리의 오버레이를 열기, `Slot:List`로 토스트 큐, `q.Fallback`으로 던진 에러를 에러 모달에 담기. 화면을 다시 지어도 죽지 않는 기본 레이어(지연 생성·살아 있는지 동기 판정·다시 붙이기), 바깥 클릭으로 닫기(전체 화면 잡이 대 좌표 판정, 표면 클릭 싱크), Escape 스택(연결 하나·맨 위만·`Effect` cleanup으로 수명 묶기).
 - [`10-debugging-and-troubleshooting.md`](./how-to/10-debugging-and-troubleshooting.md) — 에러가 났을 때: 에러 메시지의 세 부분(줄, 번호, 이유), 가리키는 줄이 엉뚱해 보일 때, 자주 만나는 에러 다섯과 고치는 법, `q.debug`와 `q.Traceback`.
 - [`11-agent-skill.md`](./how-to/11-agent-skill.md) — AI 코딩 에이전트 스킬 `quad-ui-dev`의 설치와 사용(사이트에는 한국어 안내만 두고 영문 스킬 본문은 레포 링크로): 스킬 폴더의 파일 넷, Claude Code 설치(폴더 통째 복사, 태그 고정), 자동 호출·`/quad-ui-dev`, 낸 코드의 확인 둘(strict·실행), 다른 에이전트, 갱신.
 - [`12-search-and-debounce.md`](./how-to/12-search-and-debounce.md) — 검색창 만들기: 글자마다 찾던 검색창을 `q.Debounce`로 입력을 멈추면 한 번만 찾게, 엔터에는 `Flush`, 닫을 때는 `Cancel`, 버튼 연타에는 `q.Throttle`, 임시 저장에는 `MaxTime`.
+- [`13-type-check-troubleshooting.md`](./how-to/13-type-check-troubleshooting.md) — 타입 검사에서 막힐 때: `--!strict`에서 뜨는 진단을 하던 일별로(원소를 만들 때, 타입 인자 `<<T>>`, `State`를 주고받을 때), 진단이 뜨지 않는 곳(`:Compute` 결과, `:Apply`의 연산자별 차이, 겹친 `State`).
 
 ### API Reference — 손으로 관리하는 심볼 레퍼런스(35편 + 색인 — core 11·sugar 6·roblox 6·extend 2·errors 10)
 **타입당 1페이지**, 메소드는 `##` 절(앵커)이고, 페이지는 시그니처 → 인자 표 → 반환 → 동작(불변식·**에러 문구 verbatim**) → 예제 → 관련 순서다. Roblox 클래스별 페이지는 없다 — 표면 한 페이지·한 예시만 두고 각 클래스의 프로퍼티·이벤트는

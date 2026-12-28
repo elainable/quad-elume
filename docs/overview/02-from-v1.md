@@ -197,7 +197,7 @@ quad에서는 그게 체크리스트의 대부분을 대신합니다.
    층으로 두세요.
 
 각 항목이 직역 코드에서 어떤 진단으로 나타나는지는
-[08 §7·§8](../how-to/08-migrating-from-v1.md)이 진단 문구까지 붙여 정리합니다.
+[08 §7·§8](../how-to/08-migrating-from-v1.md)과 [타입 검사에서 막힐 때](../how-to/13-type-check-troubleshooting.md)가 진단 문구까지 붙여 정리합니다.
 
 ---
 

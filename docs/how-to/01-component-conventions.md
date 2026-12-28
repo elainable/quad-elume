@@ -319,7 +319,7 @@ const live = Toggle { Disabled = locked, Width = 160 }
 
 `:Compute`를 원소 테이블 안에 바로 쓰지 않는 것도 같은 까닭입니다. `Text = n:Compute(function(v) ... end)`처럼 쓰면 돌려주는 값의 타입이 `Text`와 대조되지 않습니다. 위처럼 타입을 적은 변수로 먼저 뺍니다.
 
-그 밖에 `--!strict`에서 만나는 진단은 [08장 7절의 표](./08-migrating-from-v1.md)에 모여 있습니다.
+그 밖에 `--!strict`에서 만나는 진단은 [타입 검사에서 막힐 때](./13-type-check-troubleshooting.md)에 모여 있습니다.
 
 ---
 

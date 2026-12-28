@@ -113,8 +113,7 @@ const primary: q.State<string> = theme:Apply(q.Operator.Indexed<<string>>("Prima
 |---|---|
 | `myRef:Wait()`에서 멈춰 깨어나지 않음 | 이미 채워진 `Ref`는 다음 `:Set`까지 기다립니다. `:UnwrapWait()`을 씁니다([시작하기 07장 3-1절](../getting-started/07-ref.md#3-1-준비될-때-받기--unwrapwait)). |
 | `Quad0029` | 이미 맡긴 Instance에 `q.Claim`을 또 걸었습니다([Studio에서 만든 UI에 동작 붙이기](./07-studio-ui-binding-and-claim.md#5-맡길-수-없는-것)). |
-| `--!strict`에서 `Expected this to be 'number', but got '"Bogus"'` | 그 클래스에 없는 프로퍼티나 이벤트 이름을 적었습니다. "키가 숫자여야 한다"는 뜻이 아닙니다. |
-| `--!strict`에서 있어야 할 타입 에러가 안 뜸 | `:Compute` 결과를 받는 줄에 타입을 적었는지 봅니다([01장 5절](./01-component-conventions.md#5---strict에서-더-적는-타입)). |
+| 편집기에 뜨는 타입 진단, 또는 있어야 할 타입 진단이 안 뜸 | [타입 검사에서 막힐 때](./13-type-check-troubleshooting.md)에 있습니다. |
 
 ---
 

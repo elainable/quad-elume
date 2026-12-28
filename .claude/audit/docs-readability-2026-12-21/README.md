@@ -190,3 +190,19 @@ Observer: cannot bind an Observer from inside its own fn (…)
 - 중첩 `State`는 실행은 되지만 strict 타입은 한 겹만 받는다(`:: any`로 넘기거나 안쪽을 `:Compute`로 편다).
 - 폼을 비울 때 `Store`를 새로 만들지 말고 필드에 `:Set` 한다.
 - 인자를 검사하는 함수(`Slot:Add(nil)`, `q.Tag("")` 등)의 에러는 콜백 안에서도 그 줄을 가리킨다(Quadnomicon 11권에는 있음).
+
+### 실전 레시피 "타입 검사에서 막힐 때" 신설 (2026-12-23 결정, 12-28 작성)
+
+사용자: 08장 7절의 strict 표가 "2.x에서 옮기기와는 좀 너무 다른 내용 아닌가 … 이런건 다른 곳에 있어야하나". 새 장 `docs/how-to/13-type-check-troubleshooting.md`로 옮겨 하던 일별로 다시 짰다(원소를 만들 때, 타입 인자를 적어야 하는 곳, `State`를 주고받을 때, 진단이 뜨지 않는 곳). 08장 7절에는 2.x에서만 만나는 셋(옛 키 이름, 이벤트 함수의 `self`, `AttrKey` 문자 키)과 `Font` 메모만 남겼다. 옮기기 전 08장 전문은 `howto-cut/08-migrating-from-v1-section7.txt`. 10장을 다시 쓰며 갈 곳이 없던 타입 이야기 셋(섞은 테이블의 해법, `:Apply`의 연산자별 구멍, 겹친 `State`)도 여기 들어갔다.
+
+표의 열아홉 줄을 4.1.0·luau-lsp 1.70.1에서 다시 쟀다(sonnet 에이전트, 스크래치 `/tmp/strict-probe/`). 옛 표와 달라진 것:
+
+- 인자에 타입을 안 적은 `q.OnCreated(function(inst) … end)`는 "조용히 통과"가 아니다. 본문에서 `inst`를 쓰면 타입을 적은 경우와 같은 `*error-type*` 진단이 난다.
+- `State<Frame>`을 `State<Instance>` 자리에 넘길 때의 진단에 `is not exactly`라는 문구는 이제 없다. 수천 자짜리 한 줄이다.
+- `q.Store`의 처음 값은 `Source`로 적어야 한다. `q.Store({ Text = "" })`는 `store.Text`가 문자열이 된다.
+- 프로퍼티 자리에 바로 쓴 `:Compute`는 인자 타입을 안 적어도 함수 안쪽이 검사된다. 돌려주는 값이 프로퍼티 타입과 맞는지는 어떻게 적어도 보지 않는다. 받는 줄에 적은 타입이 함수의 반환과 맞는지도 보지 않는다(적은 대로 믿는다).
+- `:Compute` 결과가 검사를 받지 않는 구멍은 함수의 인자·반환 타입 주석으로 메워지지 않는다(받는 줄에 적어야 함). `:Apply`는 `Not`·`Indexed`·`Animate`·`Blocker`·`Debounce`·`Throttle`에 구멍이 있고 셈·비트 연산자와 `Alternative`에는 없다.
+
+새 장에 싣지 않은 것: 자식 배열을 `{ table.unpack(children) }`로 펴는 방법(슬롯의 처음 값으로 넘기는 쪽만 실음), `Slot:List` 진단의 세부(레퍼런스로 가리킴), 이벤트 함수 인자를 둘로만 줄이면 조용히 통과해 실행 때 한 칸 밀리는 것(08장 표에 남음).
+
+이 결과로 다시 볼 곳: 시작하기 13장의 "인자에도 타입을 적는다", how-to 03·04의 인라인 `:Compute` 서술, 08장 118줄 근처 "콜백 파라미터 주석이 사실상 필수".
